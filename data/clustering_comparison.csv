@@ -1,0 +1,5 @@
+Method,Clusters,Noise %,Silhouette,ARI vs DBSCAN
+DBSCAN (eps 0.05),33,13.9,0.464,1.0
+OPTICS,89,44.4,0.91,0.306
+HDBSCAN,48,29.5,0.795,0.305
+K-Means (k = 33),33,0.0,0.634,0.467

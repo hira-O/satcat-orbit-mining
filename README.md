@@ -6,13 +6,13 @@ Data Mining course project on the CelesTrak Satellite Catalogue (SATCAT): 69,421
 |---|---|
 | 1. Preprocessing + EDA | cleaning, KNN imputation of RCS, feature engineering |
 | 2. Association rules | Apriori vs FP-Growth |
-| 3. Clustering | DBSCAN, OPTICS, K-Means, eps grid search, t-SNE, UMAP |
+| 3. Clustering | DBSCAN, OPTICS, HDBSCAN, K-Means, eps grid search, t-SNE, UMAP |
 | 4. Feature selection + Classification | correlation filter, Mutual Information, Random Forest importance, PCA, 4 classifiers |
-| 5. Recommendations | six actions backed by the results above |
+| 5. Recommendations | cart recommender from association rules, plus actions backed by the results above |
 
 ## Contents
 - `notebook/SATCAT_Data_Mining_Final.ipynb`: the full analysis (open in Google Colab, *Run all*).
-- `app.py`: the Streamlit dashboard. It only reads the CSV files in `data/`, which the notebook's last section exports.
+- `app.py`: the Streamlit dashboard (pages: Catalogue, Association rules, Cart recommender, Orbital shells, t-SNE & UMAP, Recommendations). It only reads the CSV files in `data/`, which the notebook's last section exports.
 
 ## Run the dashboard locally
 ```bash

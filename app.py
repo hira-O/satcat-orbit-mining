@@ -19,20 +19,21 @@ st.set_page_config(page_title="SATCAT Orbit Mining", layout="wide", initial_side
 # ---------------------------------------------------------------------------
 # Colours: one fixed colour per category, used by every chart
 # ---------------------------------------------------------------------------
-NAVY, BROWN, ORANGE, PINK = "#1F3B63", "#9A6A44", "#E07A2F", "#D9849B"
-INK, GREY, LINE, CANVAS = "#1B2433", "#6E7480", "#E4E0D8", "#F4F1EB"
+NAVY, BROWN, ORANGE, PINK = "#2454D6", "#0F8B8D", "#F2762E", "#8B5CF6"   # blue, teal, orange, violet
+INK, GREY, LINE, CANVAS = "#0F172A", "#64748B", "#E2E8F0", "#F5F7FB"
+MUTED = "#CBD5E1"
 TYPE_NAMES = {"PAY": "Payload", "DEB": "Debris", "R/B": "Rocket body", "UNK": "Unknown"}
 TYPE_COLORS = {"Payload": NAVY, "Debris": ORANGE, "Rocket body": BROWN, "Unknown": PINK}
 OWNER_NAMES = {"US": "United States", "CIS": "Russia / USSR", "PRC": "China"}
 OWNER_COLORS = {"United States": NAVY, "Russia / USSR": ORANGE, "China": BROWN, "Other owners": PINK}
 REGIME_NAMES = {"LEO": "Low (LEO)", "MEO": "Medium (MEO)", "HEO": "Elliptical (HEO)", "GEO": "Geostationary (GEO)"}
-CLUSTER_SHADES = [NAVY, ORANGE, BROWN, PINK, "#5F86B3", "#C59A72"]
+CLUSTER_SHADES = [NAVY, ORANGE, BROWN, PINK, "#38BDF8", "#F59E0B", "#EC4899", "#22C55E"]
 
 pio.templates["dash"] = go.layout.Template(layout=dict(
     font=dict(family="IBM Plex Sans, Segoe UI, sans-serif", size=12, color=INK),
     paper_bgcolor="white", plot_bgcolor="white", colorway=[NAVY, ORANGE, BROWN, PINK],
-    xaxis=dict(gridcolor="#EEEBE5", linecolor=LINE, zeroline=False, automargin=True, title_font_size=12),
-    yaxis=dict(gridcolor="#EEEBE5", linecolor=LINE, zeroline=False, automargin=True, title_font_size=12),
+    xaxis=dict(gridcolor="#EEF2F7", linecolor=LINE, zeroline=False, automargin=True, title_font_size=12),
+    yaxis=dict(gridcolor="#EEF2F7", linecolor=LINE, zeroline=False, automargin=True, title_font_size=12),
     legend=dict(orientation="h", yanchor="bottom", y=1.0, xanchor="left", x=0, title_text="", font_size=11),
     hoverlabel=dict(bgcolor="white", bordercolor=LINE, font=dict(color=INK)),
     margin=dict(l=8, r=12, t=28, b=8)))
@@ -49,23 +50,23 @@ html, body, [class*="css"], .stMarkdown, input, button, label {{font-family: 'IB
 .block-container {{padding: 0 2rem 2rem 2rem; max-width: 1500px;}}
 
 /* Title bar */
-.topbar {{background: {NAVY}; color: #fff; margin: 0 -2rem 18px -2rem; padding: 16px 2rem;
+.topbar {{background: linear-gradient(90deg, #172554 0%, {NAVY} 100%); color: #fff; margin: 0 -2rem 18px -2rem; padding: 16px 2rem;
     display: flex; justify-content: space-between; align-items: flex-end;}}
 .topbar h1 {{font-size: 22px; font-weight: 600; margin: 0; color: #fff; padding: 0;}}
-.topbar p {{margin: 2px 0 0 0; font-size: 13px; color: #C9D3E2;}}
-.topbar .src {{font-size: 12px; color: #C9D3E2; text-align: right;}}
+.topbar p {{margin: 2px 0 0 0; font-size: 13px; color: #C7D7FE;}}
+.topbar .src {{font-size: 12px; color: #C7D7FE; text-align: right;}}
 
 /* Cards (bordered containers) */
 [data-testid="stVerticalBlockBorderWrapper"] {{background: white; border: 1px solid {LINE} !important;
-    border-radius: 4px !important;}}
+    border-radius: 10px !important; box-shadow: 0 1px 2px rgba(15,23,42,.04);}}
 .card-title {{font-size: 14px; font-weight: 600; color: {INK}; margin: 0;}}
 .card-sub {{font-size: 12px; color: {GREY}; margin: 0 0 4px 0;}}
-.section {{font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: {BROWN};
+.section {{font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: {NAVY};
     margin: 18px 0 6px 0; border-bottom: 1px solid {LINE}; padding-bottom: 4px;}}
 
 /* KPI tiles */
 .kpis {{display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin: 12px 0 4px 0;}}
-.kpi {{background: white; border: 1px solid {LINE}; border-radius: 4px; padding: 10px 14px; border-left: 4px solid var(--c);}}
+.kpi {{background: white; border: 1px solid {LINE}; border-radius: 10px; padding: 10px 14px; border-left: 4px solid var(--c);}}
 .kpi .lbl {{font-size: 11.5px; color: {GREY}; font-weight: 500;}}
 .kpi .val {{font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; color: {INK}; line-height: 1.35;}}
 .kpi .sub {{font-size: 11.5px; color: {GREY};}}
@@ -74,7 +75,7 @@ html, body, [class*="css"], .stMarkdown, input, button, label {{font-family: 'IB
 .page-title {{font-size: 20px !important; font-weight: 600; color: {INK}; margin: 18px 0 0 0 !important; line-height: 1.3;}}
 .page-desc {{font-size: 13px !important; color: {GREY}; margin: 0 0 10px 0;}}
 .lede {{font-size: 14px !important; color: {INK}; line-height: 1.65; max-width: 980px; margin: 0 0 14px 0;
-    padding-left: 12px; border-left: 2px solid #CDBBA5;}}
+    padding-left: 12px; border-left: 3px solid #93B4F5;}}
 .lede b {{font-weight: 600; color: {NAVY};}}
 
 /* Page navigation: plain text links under the title bar, the open page is underlined */
@@ -89,11 +90,16 @@ div[data-testid="stRadio"] label[data-testid="stRadioOption"][data-selected="tru
 div[data-testid="stRadio"] label[data-testid="stRadioOption"][data-selected="true"] p {{color: {NAVY}; font-weight: 600;}}
 
 /* Plain-English patterns */
-.pattern {{display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px solid #EFEAE2;}}
+.pattern {{display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px solid #EEF2F7;}}
 .pattern:last-child {{border-bottom: none;}}
 .pattern .pct {{font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; color: {NAVY}; min-width: 58px;}}
 .pattern .txt {{font-size: 13.5px; color: {INK}; line-height: 1.45;}}
 .pattern .meta {{font-size: 11.5px; color: {GREY};}}
+
+/* Cart chips */
+.chip {{display: inline-block; background: #EFF4FF; color: {NAVY}; border: 1px solid #C7D7FE; border-radius: 999px;
+    padding: 3px 12px; margin: 2px 6px 2px 0; font-size: 13px; font-weight: 500;}}
+.chip.rec {{background: #FFF4EC; color: #B4501A; border-color: #FBD3B8;}}
 
 /* Slicer labels */
 [data-testid="stWidgetLabel"] p {{font-size: 11.5px !important; font-weight: 600; color: {GREY};
@@ -172,39 +178,38 @@ rules = load("association_rules.csv")
 speed = load("apriori_vs_fpgrowth.csv")
 summary = load("dbscan_cluster_summary.csv")
 grid = load("eps_grid_search.csv")
-scores = load("clustering_scores.csv").iloc[0]
 rcs = load("rcs_imputation.csv")
-fs = load("feature_set_comparison.csv")
-clf = load("classifier_comparison.csv")
-report = load("rf_test_report.csv")
-cm = load("confusion_matrix.csv").values
-importance = load("feature_importance.csv")
-time_split = load("time_split.csv")
-accuracy = report.loc[report.iloc[:, 0] == "accuracy", "precision"].iloc[0]
+cluster_cmp = load("clustering_comparison.csv")
+reach = load("optics_reachability.csv")
+rec_rules = load("recommender_rules.csv")
 
 # ---------------------------------------------------------------------------
 # Title bar
 # ---------------------------------------------------------------------------
 st.markdown(f"""<div class='topbar'><div><h1>SATCAT Orbit Mining Dashboard</h1>
-<p>Association rules, clustering and decay prediction on {len(sat):,} catalogued space objects</p></div>
+<p>Association rules, clustering and recommendations on {len(sat):,} catalogued space objects</p></div>
 <div class='src'>Data: CelesTrak SATCAT<br>Results exported from the project notebook</div></div>""",
             unsafe_allow_html=True)
 
 # Pages: plain text navigation under the title bar
-PAGES = ["Catalogue", "Orbital shells", "Association rules", "Decay prediction", "Recommendations"]
+PAGES = ["Catalogue", "Association rules", "Cart recommender", "Orbital shells", "t-SNE & UMAP", "Recommendations"]
 page = st.radio("Page", PAGES, horizontal=True, label_visibility="collapsed", key="page")
 
 # ---------------------------------------------------------------------------
 # Slicers: they filter every KPI and every chart in the "Catalogue" and "Clusters" sections
 # ---------------------------------------------------------------------------
-with st.container(border=True):
-    c1, c2, c3, c4, c5 = st.columns([1.5, 1.2, 1.2, 1.2, 0.9])
-    y_min, y_max = int(sat["LAUNCH_YEAR"].min()), int(sat["LAUNCH_YEAR"].max())
-    years = c1.slider("Launch year", y_min, y_max, (y_min, y_max))
-    owners = c2.multiselect("Owner", list(OWNER_COLORS), placeholder="All owners")
-    types = c3.multiselect("Object type", list(TYPE_COLORS), placeholder="All types")
-    regimes = c4.multiselect("Orbit regime", list(REGIME_NAMES.values()), placeholder="All regimes")
-    status = c5.selectbox("Status", ["All", "In orbit", "Decayed"])
+y_min, y_max = int(sat["LAUNCH_YEAR"].min()), int(sat["LAUNCH_YEAR"].max())
+if page in ("Cart recommender", "Recommendations"):
+    # These pages always use the whole catalogue, so the slicers are hidden there
+    years, owners, types, regimes, status = (y_min, y_max), [], [], [], "All"
+else:
+    with st.container(border=True):
+        c1, c2, c3, c4, c5 = st.columns([1.5, 1.2, 1.2, 1.2, 0.9])
+        years = c1.slider("Launch year", y_min, y_max, (y_min, y_max))
+        owners = c2.multiselect("Owner", list(OWNER_COLORS), placeholder="All owners")
+        types = c3.multiselect("Object type", list(TYPE_COLORS), placeholder="All types")
+        regimes = c4.multiselect("Orbit regime", list(REGIME_NAMES.values()), placeholder="All regimes")
+        status = c5.selectbox("Status", ["All", "In orbit", "Decayed"])
 
 
 def apply(df, use_regime=True, use_status=True):
@@ -249,7 +254,7 @@ if page == PAGES[0]:
         ("Median perigee", f"{sel['PERIGEE'].median():,.0f} km", "lowest point of the orbit", BROWN),
         ("DBSCAN shells", f"{n_clusters}" if len(leo_sel) else "LEO only",
          f"{len(leo_sel):,} in-orbit LEO objects" if len(leo_sel) else "no in-orbit LEO objects selected", PINK),
-        ("Decay model accuracy", f"{accuracy:.1%}", "random split; lower on newer launches", BROWN),
+        ("Association rules", f"{len(rules)}", "support 5%, confidence 80%, lift > 1.2", BROWN),
     ]
     st.markdown("<div class='kpis'>" + "".join(
         f"<div class='kpi' style='--c:{c}'><div class='lbl'>{l}</div><div class='val'>{v}</div><div class='sub'>{s}</div></div>"
@@ -311,7 +316,7 @@ if page == "Catalogue":
         r = rcs.sort_values("MAE")
         fig = go.Figure(go.Bar(x=r["MAE"], y=r["Method"], orientation="h", text=r["MAE"].round(2),
                                textposition="outside", cliponaxis=False,
-                               marker_color=[NAVY if i == 0 else "#CDBBA5" for i in range(len(r))]))
+                               marker_color=[NAVY if i == 0 else MUTED for i in range(len(r))]))
         fig.update_layout(xaxis_title="Mean absolute error (m²), lower is better", yaxis=dict(autorange="reversed"))
         show(fig, 260)
     with col3, st.container(border=True):
@@ -324,10 +329,138 @@ if page == "Catalogue":
         show(fig, 260)
 
 # ===========================================================================
+# 3b. CART RECOMMENDER (market basket on association rules)
+# ===========================================================================
+GROUPS = {
+    "Owner": ["US", "CIS", "PRC", "OTHER"],
+    "Type": ["PAY", "DEB", "R/B", "UNK"],
+    "Status": ["IN_ORBIT", "DECAYED"],
+    "Orbit": ["LEO", "MEO", "GEO", "HEO"],
+    "Size": ["SMALL", "MEDIUM", "LARGE"],
+    "Decade": ["1950s", "1960s", "1970s", "1980s", "1990s", "2000s", "2010s", "2020s"],
+}
+ITEM_WORDS = {"Owner=US": "owned by the US", "Owner=CIS": "owned by Russia/USSR", "Owner=PRC": "owned by China",
+              "Owner=OTHER": "owned by another country", "Type=PAY": "a working satellite", "Type=DEB": "debris",
+              "Type=R/B": "a rocket body", "Type=UNK": "unidentified", "Status=IN_ORBIT": "still in orbit",
+              "Status=DECAYED": "already fallen back", "Orbit=LEO": "in low orbit", "Orbit=MEO": "in medium orbit",
+              "Orbit=GEO": "in geostationary orbit", "Orbit=HEO": "in an elliptical orbit", "Size=SMALL": "small",
+              "Size=MEDIUM": "medium-sized", "Size=LARGE": "large"}
+CHIP_NAMES = {"Owner=US": "US", "Owner=CIS": "Russia/USSR", "Owner=PRC": "China", "Owner=OTHER": "Other owner",
+              "Type=PAY": "Payload", "Type=DEB": "Debris", "Type=R/B": "Rocket body", "Type=UNK": "Unknown type",
+              "Status=IN_ORBIT": "In orbit", "Status=DECAYED": "Decayed", "Orbit=LEO": "LEO", "Orbit=MEO": "MEO",
+              "Orbit=GEO": "GEO", "Orbit=HEO": "HEO", "Size=SMALL": "Small", "Size=MEDIUM": "Medium",
+              "Size=LARGE": "Large"}
+EXAMPLE_CARTS = {"Chinese small objects": {"Owner": "PRC", "Size": "SMALL"},
+                 "US objects of the 2020s": {"Owner": "US", "Decade": "2020s"},
+                 "Soviet rocket bodies": {"Owner": "CIS", "Type": "R/B"},
+                 "Small objects in low orbit": {"Size": "SMALL", "Orbit": "LEO"}}
+
+
+def item_words(item):
+    return ITEM_WORDS.get(item, "launched in the " + item.split("=")[1] if item.startswith("Decade=") else item)
+
+
+def chip(item):
+    return CHIP_NAMES.get(item, item.split("=")[1])
+
+
+def set_cart(values):
+    for g in GROUPS:
+        st.session_state["cart_" + g] = values.get(g, "Any")
+
+
+def recommend(cart, top=6):
+    """Rules whose left side is inside the cart; one suggestion per missing group (most specific rule first)."""
+    cart = set(cart)
+    groups_in_cart = {i.split("=")[0] for i in cart}
+    fits = rec_rules[rec_rules["antecedents"].map(lambda a: set(a.split(", ")) <= cart)]
+    fits = fits[~fits["consequent"].map(lambda c: c.split("=")[0]).isin(groups_in_cart)]
+    if fits.empty:
+        return fits, fits
+    fits = fits.assign(n_items=fits["antecedents"].str.count(", ") + 1,
+                       group=fits["consequent"].map(lambda c: c.split("=")[0]))
+    best = fits.sort_values(["n_items", "confidence"], ascending=False).drop_duplicates("group")
+    return best.sort_values("confidence", ascending=False).head(top), fits
+
+
+if page == "Cart recommender":
+    page_intro("Cart recommender", "Market-basket recommendations from association rules (Apriori)", [
+        "In a shop, rules say <b>people who put bread in the cart also buy butter</b>. Here the cart holds a few known "
+        "properties of a space object, and the rules suggest the properties that most often come with them. "
+        f"The recommender uses <b>{len(rec_rules):,}</b> rules (support at least 0.2%, confidence at least 50%, lift above 1.1)."])
+    for g in GROUPS:
+        st.session_state.setdefault("cart_" + g, "Any")
+
+    with st.container(border=True):
+        card_head("Fill the cart", "Pick one value in any group, or start from an example")
+        ex = st.columns(len(EXAMPLE_CARTS) + 1)
+        for col_, (name, values) in zip(ex, EXAMPLE_CARTS.items()):
+            col_.button(name, on_click=set_cart, args=(values,), width="stretch")
+        ex[-1].button("Empty the cart", on_click=set_cart, args=({},), width="stretch")
+        pick = st.columns(len(GROUPS))
+        for col_, (g, values) in zip(pick, GROUPS.items()):
+            col_.selectbox(g, ["Any"] + values, key="cart_" + g,
+                           format_func=lambda v, g=g: "Any" if v == "Any" else chip(f"{g}={v}"))
+    cart = [f"{g}={st.session_state['cart_' + g]}" for g in GROUPS if st.session_state["cart_" + g] != "Any"]
+
+    if not cart:
+        st.info("The cart is empty. Pick a value above or click an example cart.")
+    else:
+        basket_cols = {"Owner": sat["OWNER"].where(sat["OWNER"].isin(["US", "CIS", "PRC"]), "OTHER"),
+                       "Type": sat["OBJECT_TYPE"], "Status": np.where(sat["IS_DECAYED"] == 1, "DECAYED", "IN_ORBIT"),
+                       "Orbit": sat["ORBIT_REGIME"],
+                       "Size": pd.Series(np.select([sat["RCS"] < 0.1, sat["RCS"] < 1.0], ["SMALL", "MEDIUM"], "LARGE"),
+                                         index=sat.index),
+                       "Decade": sat["LAUNCH_DECADE"]}
+        m = pd.Series(True, index=sat.index)
+        for item in cart:
+            g, v = item.split("=")
+            m &= pd.Series(basket_cols[g], index=sat.index) == v
+        matches = sat[m]
+        best, fits = recommend(cart)
+        st.markdown("<div style='margin:6px 0 10px 0'>In the cart: " + "".join(f"<span class='chip'>{chip(i)}</span>" for i in cart)
+                    + ("&nbsp;&nbsp;→&nbsp;&nbsp;Recommended: " + "".join(f"<span class='chip rec'>{chip(c)}</span>" for c in best["consequent"])
+                       if len(best) else "") + "</div>", unsafe_allow_html=True)
+
+        col1, col2 = st.columns([1.3, 1])
+        with col1, st.container(border=True):
+            card_head("Recommended for this cart", "Frequently found together · share = confidence of the rule")
+            if best.empty:
+                st.info("No rule fits this cart: the combination is too rare (under 0.2% of objects) or nothing "
+                        "comes with it more often than average. Remove an item.")
+            else:
+                st.markdown("".join(
+                    f"<div class='pattern'><div class='pct'>{r.confidence:.0%}</div><div><div class='txt'>"
+                    f"of objects in this cart are <b>{item_words(r.consequent)}</b></div>"
+                    f"<div class='meta'>because the cart has {', '.join(chip(a) for a in r.antecedents.split(', '))}"
+                    f" · lift {r.lift:.2f} (that many times more likely than average) · rule seen in {r.support:.1%} of all objects</div>"
+                    f"</div></div>" for r in best.itertuples()), unsafe_allow_html=True)
+        with col2, st.container(border=True):
+            card_head("Objects in the catalogue that match the cart", f"{len(matches):,} objects "
+                      f"({len(matches) / len(sat):.1%} of the catalogue)")
+            if len(matches):
+                show_cols = {"OBJECT_NAME": "Object", "LAUNCH_YEAR": "Launched", "OWNER": "Owner",
+                             "OBJECT_TYPE": "Type", "PERIGEE": "Perigee (km)"}
+                st.dataframe(matches.sample(min(len(matches), 200), random_state=1)[list(show_cols)].rename(columns=show_cols),
+                             hide_index=True, width="stretch", height=280)
+
+        if len(fits):
+            with st.container(border=True):
+                card_head("Every rule that fires for this cart", "Left side fully inside the cart, sorted by confidence")
+                t = fits.sort_values(["confidence", "lift"], ascending=False)
+                st.dataframe(pd.DataFrame({"Because the cart has": t["antecedents"].str.replace(", ", "  +  "),
+                                           "Recommend": t["consequent"], "Confidence": t["confidence"] * 100,
+                                           "Lift": t["lift"]}),
+                             hide_index=True, width="stretch", height=260, column_config={
+                                 "Confidence": st.column_config.ProgressColumn("Confidence", format="%.0f%%", min_value=0,
+                                                                               max_value=100, width="small"),
+                                 "Lift": st.column_config.NumberColumn("Lift", format="%.2f", width="small")})
+
+# ===========================================================================
 # 2. CLUSTERS (in-orbit LEO objects)
 # ===========================================================================
 if page == "Orbital shells":
-    TITLE, DESC = "How orbits group", "DBSCAN finds the orbital shells of in-orbit LEO objects without being told how many there are"
+    TITLE, DESC = "How orbits group", "DBSCAN, OPTICS, HDBSCAN and K-Means find the orbital shells of in-orbit LEO objects"
     if leo_sel.empty:
         page_intro(TITLE, DESC, [])
         st.info("Clusters only exist for in-orbit objects in low Earth orbit. Include LEO and 'In orbit' in the slicers to see them.")
@@ -351,15 +484,15 @@ if page == "Orbital shells":
             top_row = st.columns([3, 1.3])
             with top_row[0]:
                 card_head("Clusters in altitude and inclination", "Each horizontal band is one orbital shell; grey = noise")
-            method = top_row[1].selectbox("Method", ["DBSCAN", "OPTICS", "K-Means"], label_visibility="collapsed")
-            col = {"DBSCAN": "CLUSTER", "OPTICS": "OPTICS_CLUSTER", "K-Means": "KMEANS"}[method]
+            method = top_row[1].selectbox("Method", ["DBSCAN", "OPTICS", "HDBSCAN", "K-Means"], label_visibility="collapsed")
+            col = {"DBSCAN": "CLUSTER", "OPTICS": "OPTICS_CLUSTER", "HDBSCAN": "HDBSCAN", "K-Means": "KMEANS"}[method]
             lab = leo_sel[col]
             ids = sorted(leo[col][leo[col] != -1].unique())
             shade = {c: CLUSTER_SHADES[i % len(CLUSTER_SHADES)] for i, c in enumerate(ids)}
             fig = go.Figure()
             noise = leo_sel[lab == -1]
             fig.add_trace(go.Scattergl(x=noise["MEAN_ALTITUDE"], y=noise["INCLINATION"], mode="markers",
-                                       name="Noise", marker=dict(size=3, color="#D3CCC1"),
+                                       name="Noise", marker=dict(size=3, color=MUTED),
                                        text=noise["OBJECT_NAME"], hovertemplate="%{text}<extra>noise</extra>"))
             grp = leo_sel[lab != -1]
             fig.add_trace(go.Scattergl(x=grp["MEAN_ALTITUDE"], y=grp["INCLINATION"], mode="markers", name="In a cluster",
@@ -387,14 +520,62 @@ if page == "Orbital shells":
             big["Kind"] = np.select([big["pay"] >= 0.9, big["pay"] <= 0.35], ["Constellation", "Debris cloud"], "Mixed")
             big["Label"] = big["alt"].round(0).astype(int).astype(str) + " km · " + big["inc"].round(0).astype(int).astype(str) + "°"
             fig = px.bar(big, x="objects", y="Label", color="Kind", orientation="h",
-                         color_discrete_map={"Constellation": NAVY, "Debris cloud": ORANGE, "Mixed": "#CDBBA5"},
+                         color_discrete_map={"Constellation": NAVY, "Debris cloud": ORANGE, "Mixed": MUTED},
                          labels={"objects": "Objects", "Label": ""})
             fig.update_yaxes(categoryorder="total ascending")
             show(fig, 400)
 
+        col1, col2 = st.columns([1.4, 1])
+        with col1, st.container(border=True):
+            card_head("OPTICS reachability plot", "Objects in OPTICS order; each valley is a cluster, colour = DBSCAN cluster")
+            r = reach.assign(Colour=reach["DBSCAN"].map(lambda c: "Noise" if c == -1 else str(c)))
+            r_ids = sorted(leo["CLUSTER"][leo["CLUSTER"] != -1].unique())
+            r_map = {str(c): CLUSTER_SHADES[i % len(CLUSTER_SHADES)] for i, c in enumerate(r_ids)}
+            r_map["Noise"] = MUTED
+            fig = go.Figure(go.Scattergl(x=r["order"], y=r["reachability"], mode="markers",
+                                         marker=dict(size=2, color=r["Colour"].map(r_map)), hoverinfo="skip"))
+            fig.add_hline(y=0.05, line_dash="dash", line_color=ORANGE,
+                          annotation_text="cut at eps 0.05 gives the DBSCAN result", annotation_font_size=11)
+            fig.update_layout(xaxis_title="Objects in OPTICS order", yaxis_title="Reachability distance",
+                              yaxis_range=[0, 0.3], showlegend=False)
+            show(fig, 300)
+        with col2, st.container(border=True):
+            card_head("Choosing eps for DBSCAN: grid search", "Silhouette per setting; blank = more than 10% noise")
+            heat = grid.assign(score=grid["score"].where(grid["score"] >= 0)).pivot(
+                index="min_samples", columns="eps", values="score")
+            fig = px.imshow(heat, text_auto=".2f", aspect="auto", color_continuous_scale=[[0, "#EFF4FF"], [0.5, "#93B4F5"], [1, NAVY]],
+                            labels={"x": "eps", "y": "min_samples", "color": "Silhouette"})
+            fig.update_layout(coloraxis_showscale=False)
+            fig.update_xaxes(type="category")
+            fig.update_yaxes(type="category")
+            show(fig, 300)
+
+        with st.container(border=True):
+            card_head("Comparing the four methods", "Whole in-orbit LEO set, from the notebook. Silhouette counts only "
+                      "points that got a cluster, so read it together with noise")
+            st.dataframe(cluster_cmp, hide_index=True, width="stretch", column_config={
+                "Noise %": st.column_config.NumberColumn(format="%.1f%%"),
+                "Silhouette": st.column_config.NumberColumn(format="%.2f"),
+                "ARI vs DBSCAN": st.column_config.NumberColumn(format="%.2f",
+                                                               help="1 = the same clusters as DBSCAN")})
+            st.caption("OPTICS cut at eps 0.05 matches DBSCAN almost exactly, so the DBSCAN result is stable. HDBSCAN needs "
+                       "no eps and splits the long 98° band that DBSCAN chains together, but marks more points as noise. "
+                       "K-Means scores a high silhouette because it rewards round blobs, yet it cuts the long shells "
+                       "and cannot mark noise.")
+
+# ===========================================================================
+# 2b. t-SNE AND UMAP
+# ===========================================================================
+if page == "t-SNE & UMAP":
+    page_intro("Two maps of the same objects", "t-SNE and UMAP squeeze 5 orbit features into 2 axes, coloured by DBSCAN cluster", [
+        "Both maps use the same 6,000 in-orbit LEO objects and the same 5 features (mean altitude, inclination, "
+        "perigee, apogee and size). If a DBSCAN cluster is a real group, its objects should form one island in both."])
+    if tsne_sel.empty:
+        st.info("The maps only show in-orbit objects in low Earth orbit. Include LEO and 'In orbit' in the slicers.")
+    else:
         db_ids = sorted(leo["CLUSTER"][leo["CLUSTER"] != -1].unique())
         cmap = {str(c): CLUSTER_SHADES[i % len(CLUSTER_SHADES)] for i, c in enumerate(db_ids)}
-        cmap["Noise"] = "#D3CCC1"
+        cmap["Noise"] = MUTED
 
         def embedding_map(points, x, y):
             """Scatter of a 2-D map (t-SNE or UMAP) coloured by DBSCAN cluster."""
@@ -417,28 +598,13 @@ if page == "Orbital shells":
         st.caption("Both maps keep about 99% of each object's nearest neighbours (trustworthiness: t-SNE 0.994, "
                    "UMAP 0.992). In both, one DBSCAN cluster forms one island, so two methods confirm the clusters.")
 
-        col2, col3 = st.columns([1, 1])
-        with col2, st.container(border=True):
-            card_head("Choosing eps: grid search", "Silhouette per setting; blank = more than 10% noise")
-            heat = grid.assign(score=grid["score"].where(grid["score"] >= 0)).pivot(
-                index="min_samples", columns="eps", values="score")
-            fig = px.imshow(heat, text_auto=".2f", aspect="auto", color_continuous_scale=[[0, "#F1ECE4"], [0.5, "#9DB3CF"], [1, NAVY]],
-                            labels={"x": "eps", "y": "min_samples", "color": "Silhouette"})
-            fig.update_layout(coloraxis_showscale=False)
-            fig.update_xaxes(type="category")
-            fig.update_yaxes(type="category")
-            show(fig, 300)
-        with col3, st.container(border=True):
-            card_head("Method scores", "Whole LEO set, from the notebook")
-            sc = pd.DataFrame({"Measure": ["Silhouette, DBSCAN", "Silhouette, K-Means", "OPTICS vs DBSCAN (ARI)"],
-                               "Value": [scores["silhouette_dbscan"], scores["silhouette_kmeans"],
-                                         scores.get("ari_optics_vs_dbscan", np.nan)]})
-            fig = go.Figure(go.Bar(x=sc["Value"], y=sc["Measure"], orientation="h", marker_color=[NAVY, "#CDBBA5", BROWN],
-                                   text=sc["Value"].round(2), textposition="outside", cliponaxis=False))
-            fig.update_layout(xaxis_range=[0, 1.1], yaxis=dict(autorange="reversed"))
-            show(fig, 210)
-            st.caption("K-Means scores higher because silhouette rewards round blobs, but it splits the long "
-                       "shells and cannot mark noise, so DBSCAN was kept.")
+        st.markdown("""
+| | t-SNE | UMAP |
+|---|---|---|
+| Keeps close neighbours | slightly better (0.994) | almost as good (0.992) |
+| Distances between islands | no meaning | some meaning |
+| Speed on large data | slow | faster |
+""")
 
 # ===========================================================================
 # 3. ASSOCIATION RULES
@@ -514,7 +680,7 @@ if page == "Association rules":
                                         for a, c in zip(matching["antecedents"], matching["consequents"])],
                                 Rule=matching["antecedents"] + "  →  " + matching["consequents"])
             fig = px.scatter(b, x="support", y="confidence", size="lift", color="Listed", hover_name="Rule",
-                             color_discrete_map={"Listed": ORANGE, "Other rules": "#8FA6C4"},
+                             color_discrete_map={"Listed": ORANGE, "Other rules": "#94A3B8"},
                              category_orders={"Listed": ["Other rules", "Listed"]}, size_max=11,
                              hover_data={"lift": ":.2f", "support": ":.1%", "confidence": ":.0%", "Listed": False},
                              labels={"support": "Support (share of all objects)", "confidence": "Confidence"})
@@ -553,72 +719,6 @@ if page == "Association rules":
                                                   help="How many times more likely than chance")})
 
 # ===========================================================================
-# 4. DECAY PREDICTION
-# ===========================================================================
-if page == "Decay prediction":
-    TITLE, DESC = "Who comes down", "Predicting whether an object has decayed, and which features decide it"
-    med = sel.groupby("IS_DECAYED")["PERIGEE"].median()
-    lines = [f"The Random Forest is right on <b>{accuracy:.1%}</b> of {cm.sum():,} objects it never saw; "
-             f"only <b>{cm[0, 1] + cm[1, 0]:,}</b> are wrong."]
-    if 0 in med.index and 1 in med.index:
-        lines.append(f"In this selection, decayed objects had a median perigee of <b>{med[1]:,.0f}&nbsp;km</b> against "
-                     f"<b>{med[0]:,.0f}&nbsp;km</b> for objects still up: air drag at low perigee pulls them down.")
-    lines.append(f"<b>13</b> selected features score as well as all 24 "
-                 f"({fs['Mean accuracy'].iloc[1]:.2%} vs {fs['Mean accuracy'].iloc[0]:.2%}).")
-    page_intro(TITLE, DESC, lines)
-    col1, col2, col3 = st.columns(3)
-    with col1, st.container(border=True):
-        card_head("Feature selection", "Cross-validated accuracy (5 folds) for each feature set")
-        f = fs.copy()
-        fig = go.Figure(go.Scatter(x=f["Mean accuracy"] * 100, y=f["Feature set"], mode="markers+text",
-                                   error_x=dict(type="data", array=f["Std"] * 100, color=GREY, thickness=1.2),
-                                   marker=dict(size=12, color=[NAVY if "13" in s else "#CDBBA5" for s in f["Feature set"]]),
-                                   text=(f["Mean accuracy"] * 100).map("{:.2f}%".format), textposition="top center"))
-        lo, hi = (f["Mean accuracy"] * 100).min() - 0.3, (f["Mean accuracy"] * 100).max() + 0.3
-        fig.update_layout(xaxis_title="Accuracy (%)", xaxis_range=[lo, hi], yaxis_range=[-0.6, len(f) - 0.2])
-        show(fig, 260)
-    with col2, st.container(border=True):
-        card_head("Model comparison", "F1 score, 5-fold cross-validation on the training set")
-        c = clf.sort_values("Mean F1")
-        fig = go.Figure(go.Bar(x=c["Mean F1"], y=c["Model"], orientation="h",
-                               marker_color=[NAVY if v == c["Mean F1"].max() else "#CDBBA5" for v in c["Mean F1"]],
-                               text=c["Mean F1"].map("{:.3f}".format), textposition="outside", cliponaxis=False,
-                               customdata=c["Std"], hovertemplate="%{y}: F1 %{x:.4f} ± %{customdata:.4f}<extra></extra>"))
-        fig.update_layout(xaxis_range=[0.94, 0.982], xaxis_title="F1 score (axis starts at 0.94)")
-        show(fig, 260)
-    with col3, st.container(border=True):
-        wrong = cm[0, 1] + cm[1, 0]
-        card_head("Random Forest on unseen objects", f"{wrong:,} of {cm.sum():,} test objects misclassified")
-        fig = px.imshow(cm, text_auto=",", aspect="auto", color_continuous_scale=[[0, "#F7EEF1"], [1, NAVY]],
-                        x=["Predicted in orbit", "Predicted decayed"], y=["In orbit", "Decayed"])
-        fig.update_layout(coloraxis_showscale=False)
-        fig.update_traces(textfont_size=15)
-        show(fig, 260)
-
-    col1, col2 = st.columns([1, 1.2])
-    with col1, st.container(border=True):
-        card_head("Which features decide it", "Random Forest importance and Mutual Information, top 10 of 24 features")
-        top = importance.nlargest(10, "RF importance").iloc[::-1]
-        fig = go.Figure([go.Bar(y=top["Feature"], x=top["RF importance"], name="RF importance", orientation="h",
-                                marker_color=NAVY),
-                         go.Bar(y=top["Feature"], x=top["Mutual information"], name="Mutual information",
-                                orientation="h", marker_color=ORANGE)])
-        fig.update_layout(barmode="group", xaxis_title="Score (higher = more important)")
-        show(fig, 340)
-    with col2, st.container(border=True):
-        card_head("How honest is 97.8%?",
-                  "A decayed object keeps its last, very low orbit, which gives the answer away. Harder tests:")
-        ts_ = time_split.copy()
-        fig = px.bar(ts_, x="Split", y="Accuracy", color="Features", barmode="group",
-                     color_discrete_map={"All 13 features": NAVY, "Without orbit features": ORANGE},
-                     text=ts_["Accuracy"].map("{:.0%}".format), labels={"Split": ""})
-        fig.update_yaxes(range=[0, 1.08], tickformat=".0%")
-        fig.update_traces(textposition="outside", cliponaxis=False)
-        show(fig, 340)
-        st.caption("Trained on older launches, the model gets only 67-79% of newer ones right: launch patterns change "
-                   "over time, so it recognises decayed objects well but forecasts poorly.")
-
-# ===========================================================================
 # 5. RECOMMENDATIONS
 # ===========================================================================
 if page == "Recommendations":
@@ -636,7 +736,7 @@ if page == "Recommendations":
     sso, sl53 = summary.iloc[0], summary.iloc[1]
     worst = own.index[0]
     names = {"FR": "France", "PRC": "China", "CIS": "Russia/USSR", "US": "the US", "JPN": "Japan", "UK": "the UK"}
-    page_intro("What should be done", "Six actions that follow from the mining results (whole catalogue; slicers do not apply here)", [
+    page_intro("What should be done", "Five actions that follow from the mining results (whole catalogue)", [
         "Each recommendation is backed by a number from the notebook. Heights use only objects <b>still in orbit</b>, "
         "because a decayed object's record keeps its last, very low orbit."])
 
@@ -649,7 +749,7 @@ if page == "Recommendations":
         ("Put new satellites below about 600 km",
          f"Below 500 km only {band.iloc[0]:.0f}% of objects still flying were launched before 1990; above 800 km it is "
          f"about {band.iloc[3]:.0f}%. Low orbits clean themselves, high ones keep junk for decades.",
-         "Feature importance: perigee matters most"),
+         "In-orbit objects by height (chart on the right)"),
         ("Require rocket bodies to be deorbited",
          f"{len(rb):,} rocket bodies are still up and {(rb['PERIGEE'] > 600).mean():.0%} of them sit above 600 km, "
          "where they will not come down on their own for decades.",
@@ -663,11 +763,6 @@ if page == "Recommendations":
          f"{starlink:.0%} of all payloads launched in the 2020s are Starlink. One operator now shapes low orbit, so "
          "constellations need their own limits and end-of-life plans.",
          "Era-split rules; 2020s + large + payload → in orbit"),
-        ("Use the decay model to check, not to forecast",
-         f"It is {accuracy:.1%} accurate on a random split, but only "
-         f"{time_split['Accuracy'].iloc[1]:.0%}-{time_split['Accuracy'].iloc[2]:.0%} when predicting newer launches "
-         "from older ones. Retrain it as launch patterns change.",
-         "Time-split test"),
     ]
     col1, col2 = st.columns([1.3, 1])
     with col1, st.container(border=True):
@@ -692,5 +787,5 @@ if page == "Recommendations":
             fig.update_layout(yaxis_title="% launched before 1990", yaxis_range=[0, 60])
             show(fig, 250)
 
-st.caption("Slicers filter the summary tiles (first page), the Catalogue and Orbital shells pages and the rules on the Association rules page. Model scores "
-           "(clustering, feature selection, classification) are computed once on the whole data in the notebook.")
+st.caption("Slicers filter the summary tiles (first page), the Catalogue, Orbital shells and t-SNE & UMAP pages and the rules on the Association rules page. Method scores "
+           "(clustering, rules) are computed once on the whole data in the notebook.")
