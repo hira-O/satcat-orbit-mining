@@ -239,17 +239,21 @@ n = len(sel)
 in_orbit = (sel["IS_DECAYED"] == 0).sum()
 debris = (sel["OBJECT_TYPE"] == "DEB").mean()
 n_clusters = leo_sel.loc[leo_sel["CLUSTER"] != -1, "CLUSTER"].nunique()
-kpis = [
-    ("Objects in selection", f"{n:,}", f"{n / len(sat):.0%} of the catalogue", NAVY),
-    ("Still in orbit", f"{in_orbit / n:.0%}", f"{in_orbit:,} objects", NAVY),
-    ("Debris share", f"{debris:.0%}", "fragments of broken objects", ORANGE),
-    ("Median perigee", f"{sel['PERIGEE'].median():,.0f} km", "lowest point of the orbit", BROWN),
-    ("DBSCAN shells", f"{n_clusters}", f"{len(leo_sel):,} in-orbit LEO objects", PINK),
-    ("Decay model accuracy", f"{accuracy:.1%}", "random split; lower on newer launches", BROWN),
-]
-st.markdown("<div class='kpis'>" + "".join(
-    f"<div class='kpi' style='--c:{c}'><div class='lbl'>{l}</div><div class='val'>{v}</div><div class='sub'>{s}</div></div>"
-    for l, v, s, c in kpis) + "</div>", unsafe_allow_html=True)
+# Shown only on the first page, so the other pages start straight with their own charts
+if page == PAGES[0]:
+    share = n / len(sat)
+    kpis = [
+        ("Objects in selection", f"{n:,}", f"{share:.1%} of the catalogue" if share < 0.995 else "the whole catalogue", NAVY),
+        ("Still in orbit", f"{in_orbit / n:.0%}", f"{in_orbit:,} objects", NAVY),
+        ("Debris share", f"{debris:.0%}", "fragments of broken objects", ORANGE),
+        ("Median perigee", f"{sel['PERIGEE'].median():,.0f} km", "lowest point of the orbit", BROWN),
+        ("DBSCAN shells", f"{n_clusters}" if len(leo_sel) else "LEO only",
+         f"{len(leo_sel):,} in-orbit LEO objects" if len(leo_sel) else "no in-orbit LEO objects selected", PINK),
+        ("Decay model accuracy", f"{accuracy:.1%}", "random split; lower on newer launches", BROWN),
+    ]
+    st.markdown("<div class='kpis'>" + "".join(
+        f"<div class='kpi' style='--c:{c}'><div class='lbl'>{l}</div><div class='val'>{v}</div><div class='sub'>{s}</div></div>"
+        for l, v, s, c in kpis) + "</div>", unsafe_allow_html=True)
 
 # ===========================================================================
 # 1. CATALOGUE
@@ -688,5 +692,5 @@ if page == "Recommendations":
             fig.update_layout(yaxis_title="% launched before 1990", yaxis_range=[0, 60])
             show(fig, 250)
 
-st.caption("Slicers filter the KPI tiles, the Catalogue and Orbital shells pages and the rules on the Association rules page. Model scores "
+st.caption("Slicers filter the summary tiles (first page), the Catalogue and Orbital shells pages and the rules on the Association rules page. Model scores "
            "(clustering, feature selection, classification) are computed once on the whole data in the notebook.")
