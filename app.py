@@ -192,7 +192,7 @@ st.markdown(f"""<div class='topbar'><div><h1>SATCAT Orbit Mining Dashboard</h1>
             unsafe_allow_html=True)
 
 # Pages: plain text navigation under the title bar
-PAGES = ["Catalogue", "Association rules", "Cart recommender", "Orbital shells", "t-SNE & UMAP", "Recommendations"]
+PAGES = ["Catalogue", "Association rules", "Orbital shells", "t-SNE & UMAP", "Recommendations", "Cart recommender"]
 page = st.radio("Page", PAGES, horizontal=True, label_visibility="collapsed", key="page")
 
 # ---------------------------------------------------------------------------
@@ -736,56 +736,40 @@ if page == "Recommendations":
     sso, sl53 = summary.iloc[0], summary.iloc[1]
     worst = own.index[0]
     names = {"FR": "France", "PRC": "China", "CIS": "Russia/USSR", "US": "the US", "JPN": "Japan", "UK": "the UK"}
-    page_intro("What should be done", "Five actions that follow from the mining results (whole catalogue)", [
-        "Each recommendation is backed by a number from the notebook. Heights use only objects <b>still in orbit</b>, "
-        "because a decayed object's record keeps its last, very low orbit."])
-
-    recs = [
-        ("Make owners responsible for their debris",
-         f"{names[own.index[0]]}, {names[own.index[1]]} and {names[own.index[2]]} have "
-         f"{own['ratio'].iloc[2]:.1f} to {own['ratio'].iloc[0]:.1f} debris pieces in orbit for every working satellite; "
-         f"the US has {own.loc['US', 'ratio']:.2f}. Debris reporting and cleanup should be set per owner.",
-         "Association rules: small + China/Russia → debris (~99%)"),
-        ("Put new satellites below about 600 km",
-         f"Below 500 km only {band.iloc[0]:.0f}% of objects still flying were launched before 1990; above 800 km it is "
-         f"about {band.iloc[3]:.0f}%. Low orbits clean themselves, high ones keep junk for decades.",
-         "In-orbit objects by height (chart on the right)"),
-        ("Require rocket bodies to be deorbited",
-         f"{len(rb):,} rocket bodies are still up and {(rb['PERIGEE'] > 600).mean():.0%} of them sit above 600 km, "
-         "where they will not come down on their own for decades.",
-         "Rule: low orbit + rocket body → decayed (80%)"),
-        ("Watch the crowded shells first",
-         f"The {sso['inclination']:.0f}° sun-synchronous band ({int(sso['objects']):,} objects) and the Starlink "
-         f"{sl53['inclination']:.0f}° shell ({int(sl53['objects']):,}) are the densest groups; collision monitoring and "
-         "launch planning should start there.",
-         "DBSCAN clusters"),
-        ("Write separate rules for mega-constellations",
-         f"{starlink:.0%} of all payloads launched in the 2020s are Starlink. One operator now shapes low orbit, so "
-         "constellations need their own limits and end-of-life plans.",
-         "Era-split rules; 2020s + large + payload → in orbit"),
+    page_intro("What should be done", "Five actions that follow from the mining results", [])
+    recs = [  # (big number, action, one short fact, method it comes from)
+        (f"{own['ratio'].iloc[0]:.1f}×", "Make owners clean up their debris",
+         f"debris per working satellite ({names[own.index[0]]}); the US has {own.loc['US', 'ratio']:.2f}", "Association rules"),
+        (f"{band.iloc[3]:.0f}%", "Put new satellites below 600 km",
+         f"of objects above 800 km date from before 1990; below 500 km only {band.iloc[0]:.0f}%", "Orbit height analysis"),
+        (f"{(rb['PERIGEE'] > 600).mean():.0%}", "Deorbit used rocket bodies",
+         f"of {len(rb):,} rocket bodies in orbit sit above 600 km", "Association rules"),
+        (f"{int(sso['objects']):,}", "Watch the crowded shells first",
+         f"objects in the {sso['inclination']:.0f}° band; {int(sl53['objects']):,} in Starlink {sl53['inclination']:.0f}°", "DBSCAN"),
+        (f"{starlink:.0%}", "Set rules for mega-constellations",
+         "of 2020s payloads are Starlink", "Era-split rules"),
     ]
-    col1, col2 = st.columns([1.3, 1])
+    st.markdown("<div class='kpis' style='grid-template-columns: repeat(5, 1fr)'>" + "".join(
+        f"<div class='kpi' style='--c:{c}'><div class='lbl'>{i}. {t}</div><div class='val'>{v}</div>"
+        f"<div class='sub'>{fact}</div><div class='sub' style='margin-top:6px;color:{c};font-weight:600'>{ev}</div></div>"
+        for i, ((v, t, fact, ev), c) in enumerate(zip(recs, [ORANGE, NAVY, BROWN, PINK, NAVY]), 1)) + "</div>",
+        unsafe_allow_html=True)
+
+    col1, col2 = st.columns(2)
     with col1, st.container(border=True):
-        card_head("Recommendations", "What to do, and the result it rests on")
-        st.markdown("".join(
-            f"<div class='pattern'><div class='pct'>{i}</div><div><div class='txt'><b>{t}.</b> {body}</div>"
-            f"<div class='meta'>Evidence: {ev}</div></div></div>"
-            for i, (t, body, ev) in enumerate(recs, 1)), unsafe_allow_html=True)
-    with col2:
-        with st.container(border=True):
-            card_head("Debris in orbit per working satellite", "Owners with 300+ objects still in orbit")
-            fig = go.Figure(go.Bar(x=[names[o] for o in own.index], y=own["ratio"], text=own["ratio"].round(2),
-                                   textposition="outside", cliponaxis=False,
-                                   marker_color=[ORANGE if r > 1 else NAVY for r in own["ratio"]]))
-            fig.update_layout(yaxis_title="Debris pieces per payload")
-            show(fig, 250)
-        with st.container(border=True):
-            card_head("How long objects stay up", "% of in-orbit LEO objects launched before 1990, by perigee")
-            fig = go.Figure(go.Bar(x=band.index.astype(str), y=band.values, text=[f"{v:.0f}%" for v in band.values],
-                                   textposition="outside", cliponaxis=False,
-                                   marker_color=[NAVY if v < 20 else ORANGE for v in band.values]))
-            fig.update_layout(yaxis_title="% launched before 1990", yaxis_range=[0, 60])
-            show(fig, 250)
+        card_head("Debris in orbit per working satellite", "Owners with 300+ objects still in orbit")
+        fig = go.Figure(go.Bar(x=[names[o] for o in own.index], y=own["ratio"], text=own["ratio"].round(2),
+                               textposition="outside", cliponaxis=False,
+                               marker_color=[ORANGE if r > 1 else NAVY for r in own["ratio"]]))
+        fig.update_layout(yaxis_title="Debris pieces per payload")
+        show(fig, 300)
+    with col2, st.container(border=True):
+        card_head("How long objects stay up", "% of in-orbit LEO objects launched before 1990, by perigee")
+        fig = go.Figure(go.Bar(x=band.index.astype(str), y=band.values, text=[f"{v:.0f}%" for v in band.values],
+                               textposition="outside", cliponaxis=False,
+                               marker_color=[NAVY if v < 20 else ORANGE for v in band.values]))
+        fig.update_layout(yaxis_title="% launched before 1990", yaxis_range=[0, 60])
+        show(fig, 300)
 
 st.caption("Slicers filter the summary tiles (first page), the Catalogue, Orbital shells and t-SNE & UMAP pages and the rules on the Association rules page. Method scores "
            "(clustering, rules) are computed once on the whole data in the notebook.")
