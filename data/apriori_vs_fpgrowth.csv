@@ -1,0 +1,5 @@
+Min Support,Apriori Itemsets,FP-Growth Itemsets,Apriori Time (s),FP-Growth Time (s)
+0.1,137,137,0.078,20.517
+0.05,259,259,0.16,37.906
+0.02,601,601,0.412,94.287
+0.01,960,960,0.644,156.859

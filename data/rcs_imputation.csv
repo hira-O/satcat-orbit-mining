@@ -1,0 +1,4 @@
+Method,MAE
+Overall mean,5.7
+Median by type,3.36
+KNN (k=5),3.14
