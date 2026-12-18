@@ -183,6 +183,22 @@ cluster_cmp = load("clustering_comparison.csv")
 reach = load("optics_reachability.csv")
 rec_rules = load("recommender_rules.csv")
 
+# Our names for the biggest DBSCAN shells (from altitude, tilt and owner); the algorithm itself only gives numbers
+SHELL_NAMES = [(462, 53, "Starlink 53°"), (483, 43, "Starlink 43°"), (474, 70, "Starlink 70°"), (1200, 88, "OneWeb"),
+               (630, 52, "Kuiper"), (680, 98, "Sun-synchronous band"), (727, 74, "Soviet debris cloud")]
+SHELL_COLORS = {"Starlink 53°": NAVY, "Starlink 43°": "#38BDF8", "Starlink 70°": "#6366F1", "OneWeb": BROWN,
+                "Kuiper": PINK, "Sun-synchronous band": ORANGE, "Soviet debris cloud": "#E11D48",
+                "Other clusters": "#A3B1C6", "Noise": "#E2E8F0"}
+NAMED_CLUSTER = {}
+for row in summary.sort_values("objects", ascending=False).itertuples():
+    for a, i, name in SHELL_NAMES:
+        if abs(row.altitude_km - a) <= 40 and abs(row.inclination - i) <= 2.5 and name not in NAMED_CLUSTER.values():
+            NAMED_CLUSTER[row.CLUSTER] = name
+
+
+def cluster_label(c):
+    return "Noise" if c == -1 else NAMED_CLUSTER.get(c, "Other clusters")
+
 # ---------------------------------------------------------------------------
 # Title bar
 # ---------------------------------------------------------------------------
@@ -301,14 +317,22 @@ if page == "Catalogue":
                      color_discrete_map=TYPE_COLORS, category_orders={"TYPE": list(TYPE_COLORS),
                                                                       "OWNER_GROUP": list(OWNER_COLORS)},
                      labels={"OWNER_GROUP": "", "TYPE": ""})
+        tot = own.groupby("OWNER_GROUP")["Objects"].sum()
+        for g_, v_ in tot.items():
+            fig.add_annotation(x=v_, y=g_, text=f"<b>{v_:,}</b>", showarrow=False, xanchor="left", xshift=6,
+                               font=dict(size=11, color=INK))
+        fig.update_xaxes(range=[0, tot.max() * 1.18], title="Objects")
         show(fig, 300)
 
     col1, col2, col3 = st.columns(3)
     with col1, st.container(border=True):
         card_head("Decay rate by orbit regime", "% of objects that have already fallen back")
         reg = (sel.groupby("REGIME")["IS_DECAYED"].mean() * 100).reindex(list(REGIME_NAMES.values())).dropna()
-        fig = go.Figure(go.Bar(x=reg.values, y=reg.index, orientation="h", marker_color=NAVY,
+        reg_colors = {"Low (LEO)": ORANGE, "Medium (MEO)": PINK, "Elliptical (HEO)": BROWN, "Geostationary (GEO)": NAVY}
+        fig = go.Figure(go.Bar(x=reg.values, y=reg.index, orientation="h", marker_color=[reg_colors[r_] for r_ in reg.index],
                                text=[f"{v:.0f}%" for v in reg.values], textposition="outside", cliponaxis=False))
+        fig.add_annotation(x=98, y=1, xref="x", yref="paper", text="Air drag pulls<br>low orbits down", showarrow=False,
+                           xanchor="right", yanchor="top", align="right", font=dict(size=11, color=GREY))
         fig.update_layout(xaxis_title="% decayed", yaxis=dict(autorange="reversed"), xaxis_range=[0, 100])
         show(fig, 260)
     with col2, st.container(border=True):
@@ -316,16 +340,21 @@ if page == "Catalogue":
         r = rcs.sort_values("MAE")
         fig = go.Figure(go.Bar(x=r["MAE"], y=r["Method"], orientation="h", text=r["MAE"].round(2),
                                textposition="outside", cliponaxis=False,
-                               marker_color=[NAVY if i == 0 else MUTED for i in range(len(r))]))
-        fig.update_layout(xaxis_title="Mean absolute error (m²), lower is better", yaxis=dict(autorange="reversed"))
+                               marker_color=[BROWN if i == 0 else MUTED for i in range(len(r))]))
+        fig.add_annotation(x=r["MAE"].iloc[0], y=r["Method"].iloc[0], text="chosen: lowest error", showarrow=False,
+                           xanchor="left", xshift=42, font=dict(size=11, color=BROWN))
+        fig.update_layout(xaxis_title="Mean absolute error (m²), lower is better", yaxis=dict(autorange="reversed"),
+                          xaxis_range=[0, r["MAE"].max() * 1.25])
         show(fig, 260)
     with col3, st.container(border=True):
         card_head("PCA map of the selection", f"5 features → 2 axes ({pca_var.sum():.0%} of the variation kept)")
         pts = sel.sample(min(len(sel), 5000), random_state=1)
         fig = px.scatter(pts, x="PC1", y="PC2", color="STATUS", hover_name="OBJECT_NAME", opacity=0.55,
                          color_discrete_map={"In orbit": NAVY, "Decayed": ORANGE},
-                         labels={"PC1": "PC1: orbit height", "PC2": "PC2: size and launch year"})
-        fig.update_traces(marker_size=3)
+                         labels={"PC1": "PC1: orbit height →", "PC2": "PC2: size and launch year →"})
+        fig.update_traces(marker_size=4)
+        fig.add_annotation(x=0.02, y=0.02, xref="paper", yref="paper", text="low orbits = mostly decayed",
+                           showarrow=False, xanchor="left", font=dict(size=11, color=ORANGE))
         show(fig, 260)
 
 # ===========================================================================
@@ -436,13 +465,27 @@ if page == "Cart recommender":
                     f" · lift {r.lift:.2f} (that many times more likely than average) · rule seen in {r.support:.1%} of all objects</div>"
                     f"</div></div>" for r in best.itertuples()), unsafe_allow_html=True)
         with col2, st.container(border=True):
+            card_head("Cart vs whole catalogue", "How much more likely each suggestion is in this cart")
+            if len(best):
+                lab_ = [chip(c) for c in best["consequent"]][::-1]
+                cart_p = (best["confidence"] * 100).values[::-1]
+                base_p = (best["confidence"] / best["lift"] * 100).values[::-1]
+                fig = go.Figure([
+                    go.Bar(y=lab_, x=base_p, orientation="h", name="All objects", marker_color=MUTED,
+                           text=[f"{v:.0f}%" for v in base_p], textposition="outside", cliponaxis=False),
+                    go.Bar(y=lab_, x=cart_p, orientation="h", name="Objects in this cart", marker_color=ORANGE,
+                           text=[f"{v:.0f}%" for v in cart_p], textposition="outside", cliponaxis=False)])
+                fig.update_layout(barmode="group", xaxis_range=[0, 115], xaxis_title="% of objects",
+                                  legend=dict(traceorder="reversed"))
+                show(fig, 60 + 55 * len(best))
+        with col2, st.container(border=True):
             card_head("Objects in the catalogue that match the cart", f"{len(matches):,} objects "
                       f"({len(matches) / len(sat):.1%} of the catalogue)")
             if len(matches):
                 show_cols = {"OBJECT_NAME": "Object", "LAUNCH_YEAR": "Launched", "OWNER": "Owner",
                              "OBJECT_TYPE": "Type", "PERIGEE": "Perigee (km)"}
                 st.dataframe(matches.sample(min(len(matches), 200), random_state=1)[list(show_cols)].rename(columns=show_cols),
-                             hide_index=True, width="stretch", height=280)
+                             hide_index=True, width="stretch", height=200)
 
         if len(fits):
             with st.container(border=True):
@@ -518,27 +561,31 @@ if page == "Orbital shells":
                 objects=("OBJECT_NAME", "size"), alt=("MEAN_ALTITUDE", "median"), inc=("INCLINATION", "median"),
                 pay=("OBJECT_TYPE", lambda t: (t == "PAY").mean())).nlargest(10, "objects").reset_index()
             big["Kind"] = np.select([big["pay"] >= 0.9, big["pay"] <= 0.35], ["Constellation", "Debris cloud"], "Mixed")
-            big["Label"] = big["alt"].round(0).astype(int).astype(str) + " km · " + big["inc"].round(0).astype(int).astype(str) + "°"
+            big["Label"] = [(NAMED_CLUSTER[c] + "  " if c in NAMED_CLUSTER else "") + f"{a:,.0f} km · {i:.0f}°"
+                            for c, a, i in zip(big["CLUSTER"], big["alt"], big["inc"])]
             fig = px.bar(big, x="objects", y="Label", color="Kind", orientation="h",
                          color_discrete_map={"Constellation": NAVY, "Debris cloud": ORANGE, "Mixed": MUTED},
-                         labels={"objects": "Objects", "Label": ""})
+                         text="objects", labels={"objects": "Objects", "Label": ""})
+            fig.update_traces(texttemplate="%{x:,}", textposition="outside", cliponaxis=False, textfont_size=10)
             fig.update_yaxes(categoryorder="total ascending")
+            fig.update_xaxes(range=[0, big["objects"].max() * 1.18])
             show(fig, 400)
 
         col1, col2 = st.columns([1.4, 1])
         with col1, st.container(border=True):
             card_head("OPTICS reachability plot", "Objects in OPTICS order; each valley is a cluster, colour = DBSCAN cluster")
-            r = reach.assign(Colour=reach["DBSCAN"].map(lambda c: "Noise" if c == -1 else str(c)))
-            r_ids = sorted(leo["CLUSTER"][leo["CLUSTER"] != -1].unique())
-            r_map = {str(c): CLUSTER_SHADES[i % len(CLUSTER_SHADES)] for i, c in enumerate(r_ids)}
-            r_map["Noise"] = MUTED
-            fig = go.Figure(go.Scattergl(x=r["order"], y=r["reachability"], mode="markers",
-                                         marker=dict(size=2, color=r["Colour"].map(r_map)), hoverinfo="skip"))
+            r = reach.assign(Shell=reach["DBSCAN"].map(cluster_label))
+            fig = go.Figure()
+            for name in SHELL_COLORS:
+                part = r[r["Shell"] == name]
+                if len(part):
+                    fig.add_trace(go.Scattergl(x=part["order"], y=part["reachability"], mode="markers", name=name,
+                                               marker=dict(size=2.5, color=SHELL_COLORS[name]), hoverinfo="skip"))
             fig.add_hline(y=0.05, line_dash="dash", line_color=ORANGE,
                           annotation_text="cut at eps 0.05 gives the DBSCAN result", annotation_font_size=11)
             fig.update_layout(xaxis_title="Objects in OPTICS order", yaxis_title="Reachability distance",
-                              yaxis_range=[0, 0.3], showlegend=False)
-            show(fig, 300)
+                              yaxis_range=[0, 0.3], legend=dict(itemsizing="constant", font_size=10))
+            show(fig, 340)
         with col2, st.container(border=True):
             card_head("Choosing eps for DBSCAN: grid search", "Silhouette per setting; blank = more than 10% noise")
             heat = grid.assign(score=grid["score"].where(grid["score"] >= 0)).pivot(
@@ -579,12 +626,15 @@ if page == "t-SNE & UMAP":
 
         def embedding_map(points, x, y):
             """Scatter of a 2-D map (t-SNE or UMAP) coloured by DBSCAN cluster."""
-            t = points.assign(Colour=points["CLUSTER"].map(lambda c: "Noise" if c == -1 else str(c)))
-            fig = px.scatter(t, x=x, y=y, color="Colour", color_discrete_map=cmap, hover_name="OBJECT_NAME")
-            fig.update_traces(marker_size=3.5)
-            fig.update_layout(showlegend=False, xaxis=dict(showticklabels=False, title=""),
-                              yaxis=dict(showticklabels=False, title=""))
-            show(fig, 320)
+            t = points.assign(Shell=points["CLUSTER"].map(cluster_label))
+            fig = px.scatter(t, x=x, y=y, color="Shell", color_discrete_map=SHELL_COLORS, hover_name="OBJECT_NAME",
+                             category_orders={"Shell": list(SHELL_COLORS)},
+                             hover_data={"MEAN_ALTITUDE": ":.0f", "INCLINATION": ":.1f", "Shell": True})
+            fig.update_traces(marker_size=4)
+            fig.update_layout(legend=dict(itemsizing="constant", font_size=10),
+                              xaxis=dict(showticklabels=False, title=x.replace("_", " ")),
+                              yaxis=dict(showticklabels=False, title=y.replace("_", " ")))
+            show(fig, 400)
 
         col1, col2 = st.columns(2)
         with col1, st.container(border=True):
@@ -673,25 +723,32 @@ if page == "Association rules":
                 f"<div class='meta'>lift {p.lift:.2f} · found in {p.support:.1%} of all objects</div></div></div>"
                 for p in patterns), unsafe_allow_html=True)
     with col2, st.container(border=True):
-        card_head("Every matching rule", "Bubble size = lift · orange = a pattern listed on the left")
+        card_head("Every matching rule", "Colour and size = lift · stars = the patterns listed on the left")
         if len(matching):
             listed = {(p.antecedents, p.consequents) for p in patterns}
             b = matching.assign(Listed=[("Listed" if (a, c) in listed else "Other rules")
                                         for a, c in zip(matching["antecedents"], matching["consequents"])],
                                 Rule=matching["antecedents"] + "  →  " + matching["consequents"])
-            fig = px.scatter(b, x="support", y="confidence", size="lift", color="Listed", hover_name="Rule",
-                             color_discrete_map={"Listed": ORANGE, "Other rules": "#94A3B8"},
-                             category_orders={"Listed": ["Other rules", "Listed"]}, size_max=11,
-                             hover_data={"lift": ":.2f", "support": ":.1%", "confidence": ":.0%", "Listed": False},
-                             labels={"support": "Support (share of all objects)", "confidence": "Confidence"})
-            fig.update_traces(marker=dict(line=dict(color="white", width=1), opacity=0.75))
+            fig = px.scatter(b, x="support", y="confidence", size="lift", color="lift", hover_name="Rule",
+                             color_continuous_scale=[[0, "#BFD3FF"], [0.55, NAVY], [1, ORANGE]], size_max=11,
+                             hover_data={"lift": ":.2f", "support": ":.1%", "confidence": ":.0%"},
+                             labels={"support": "Support (share of all objects)", "confidence": "Confidence", "lift": "Lift"})
+            fig.update_traces(marker=dict(line=dict(color="white", width=1), opacity=0.8))
+            top_ = b[b["Listed"] == "Listed"]
+            fig.add_trace(go.Scatter(x=top_["support"], y=top_["confidence"], mode="markers+text", name="Listed on the left",
+                                     text=[str(i) for i in range(1, len(top_) + 1)], textposition="middle right",
+                                     textfont=dict(size=11, color=INK), hovertext=top_["Rule"], hoverinfo="text",
+                                     marker=dict(symbol="star", size=14, color=ORANGE, line=dict(color=INK, width=1))))
+            fig.update_layout(coloraxis_colorbar=dict(title="Lift", thickness=10, len=0.7),
+                              legend=dict(x=0, y=1.08))
             fig.update_xaxes(tickformat=".0%")
             fig.update_yaxes(tickformat=".0%")
             show(fig, 330)
 
     col1, col2 = st.columns([1, 1.25])
     with col1, st.container(border=True):
-        card_head("Apriori vs FP-Growth run time", "Both found identical itemsets at every support level")
+        card_head("Apriori vs FP-Growth run time", f"Both found identical itemsets at every support level "
+                  f"({int(speed['Apriori Itemsets'].iloc[-1]):,} at 1%)")
         long = speed.melt(id_vars="Min Support", value_vars=["Apriori Time (s)", "FP-Growth Time (s)"],
                           var_name="Algorithm", value_name="Seconds")
         long["Algorithm"] = long["Algorithm"].str.replace(" Time (s)", "", regex=False)
@@ -761,14 +818,20 @@ if page == "Recommendations":
         fig = go.Figure(go.Bar(x=[names[o] for o in own.index], y=own["ratio"], text=own["ratio"].round(2),
                                textposition="outside", cliponaxis=False,
                                marker_color=[ORANGE if r > 1 else NAVY for r in own["ratio"]]))
-        fig.update_layout(yaxis_title="Debris pieces per payload")
+        fig.add_hline(y=1, line_dash="dot", line_color=GREY, annotation_text="1 debris piece per satellite",
+                      annotation_position="top right", annotation_font_size=11)
+        fig.update_layout(yaxis_title="Debris pieces per payload", xaxis_title="Owner")
         show(fig, 300)
     with col2, st.container(border=True):
         card_head("How long objects stay up", "% of in-orbit LEO objects launched before 1990, by perigee")
         fig = go.Figure(go.Bar(x=band.index.astype(str), y=band.values, text=[f"{v:.0f}%" for v in band.values],
                                textposition="outside", cliponaxis=False,
                                marker_color=[NAVY if v < 20 else ORANGE for v in band.values]))
-        fig.update_layout(yaxis_title="% launched before 1990", yaxis_range=[0, 60])
+        fig.add_annotation(x=3.5, y=56, text="about half is 35+ years old", showarrow=False,
+                           font=dict(size=11, color=ORANGE))
+        fig.add_annotation(x=0, y=8, text="clears itself", showarrow=False, font=dict(size=11, color=NAVY))
+        fig.update_layout(yaxis_title="% launched before 1990", xaxis_title="Perigee (lowest point of the orbit)",
+                          yaxis_range=[0, 62])
         show(fig, 300)
 
 st.caption("Slicers filter the summary tiles (first page), the Catalogue, Orbital shells and t-SNE & UMAP pages and the rules on the Association rules page. Method scores "
