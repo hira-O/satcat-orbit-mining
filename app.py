@@ -750,28 +750,55 @@ if page == "Recommendations":
         f"<div class='sub'>{fact}</div><div class='ev'>{ev}</div></div>"
         for i, (v, t, fact, ev) in enumerate(recs, 1)) + "</div>", unsafe_allow_html=True)
 
+    def rule_chart(items, height=300):
+        """Grouped bars for mined rules: confidence of the rule vs how common the result is among all objects."""
+        lab_ = [f"{a} → <b>{c}</b>" for a, c, _ in items][::-1]
+        conf_ = [r_["confidence"] * 100 for _, _, r_ in items][::-1]
+        base_ = [r_["confidence"] / r_["lift"] * 100 for _, _, r_ in items][::-1]
+        fig = go.Figure([
+            go.Bar(y=lab_, x=base_, orientation="h", name="All objects (no rule)", marker_color=MUTED,
+                   text=[f"{v:.0f}%" for v in base_], textposition="outside", cliponaxis=False, textfont=dict(color=GREY)),
+            go.Bar(y=lab_, x=conf_, orientation="h", name="Objects matching the rule (confidence)", marker_color=INDIGO,
+                   text=[f"{v:.0f}%" for v in conf_], textposition="outside", cliponaxis=False,
+                   textfont=dict(color=INK))])
+        fig.update_layout(barmode="group", xaxis_range=[0, 112], xaxis_title="% of objects", bargap=0.3,
+                          legend=dict(traceorder="reversed"))
+        show(fig, height)
+
+    def find_rule(ante, cons, table=None):
+        """One mined rule (antecedent items in any order) from the recommender rule set."""
+        table = rec_rules if table is None else table
+        a_ = set(ante.split(", "))
+        hit = table[(table["antecedents"].map(lambda x: set(x.split(", ")) == a_)) & (table["consequent"] == cons)]
+        return hit.iloc[0]
+
     col1, col2 = st.columns(2)
     with col1, st.container(border=True):
-        card_head("1 · Debris in orbit per working satellite", "Five major space owners")
-        fig = go.Figure(go.Bar(x=[names[o] for o in own.index], y=own["ratio"], text=own["ratio"].map("{:.2f}".format),
-                               textposition="outside", cliponaxis=False, textfont=dict(color=INK),
-                               marker_color=[ORANGE if r > 1 else BLUE for r in own["ratio"]]))
-        fig.add_hline(y=1, line_dash="dot", line_color=GREY, annotation_text="1 debris piece per satellite",
-                      annotation_position="top right", annotation_font=dict(size=11, color=GREY))
-        fig.update_layout(yaxis_title="Debris pieces per payload", yaxis_range=[0, own["ratio"].max() * 1.2])
-        show(fig, 300)
+        card_head("1 · Rule: owner + small object → debris", "Association rules · small objects are almost always debris")
+        rule_chart([(f"{CHIP_NAMES['Owner=' + o]} + Small", "Debris", find_rule(f"Owner={o}, Size=SMALL", "Type=DEB"))
+                    for o in ["CIS", "PRC", "US", "OTHER"]])
     with col2, st.container(border=True):
-        card_head("2 · Old objects stay up longer", "% of in-orbit LEO objects launched before 1990, by perigee")
-        fig = go.Figure(go.Bar(x=band.index.astype(str), y=band.values, text=[f"{v:.0f}%" for v in band.values],
+        card_head("2 · What decides if an object falls back", "Random Forest feature importance (target: decayed or not)")
+        fi = load("feature_importance.csv").head(8)
+        pretty = {"PERIGEE": "Perigee (lowest point)", "PERIOD": "Orbital period", "APOGEE": "Apogee (highest point)",
+                  "MEAN_ALTITUDE": "Mean altitude", "LAUNCH_YEAR": "Launch year", "RCS": "Size (RCS)",
+                  "INCLINATION": "Inclination", "TYPE_PAY": "Is a payload"}
+        fig = go.Figure(go.Bar(x=fi["RF importance"][::-1], y=[pretty.get(f, f) for f in fi["Feature"]][::-1],
+                               orientation="h", text=[f"{v:.2f}" for v in fi["RF importance"][::-1]],
                                textposition="outside", cliponaxis=False, textfont=dict(color=INK),
-                               marker_color=[BLUE if v < 20 else ORANGE for v in band.values]))
-        fig.update_layout(yaxis_title="% launched before 1990", xaxis_title="Perigee (lowest point of the orbit)",
-                          yaxis_range=[0, band.max() * 1.2])
+                               marker_color=[INDIGO if k == len(fi) - 1 else "#A9B8DE" for k in range(len(fi))]))
+        fig.update_layout(xaxis_title="Importance", xaxis_range=[0, fi["RF importance"].max() * 1.2])
         show(fig, 300)
 
     col1, col2 = st.columns(2)
     with col1, st.container(border=True):
-        card_head("4 · The most crowded shells", "Six biggest DBSCAN clusters of in-orbit LEO objects")
+        card_head("3 · Rules about rocket bodies", "Association rules · low ones fall back, high ones stay up for good")
+        rule_chart([("Rocket body", "Large", find_rule("Type=R/B", "Size=LARGE")),
+                    ("Russia/USSR + Rocket body", "Large", find_rule("Owner=CIS, Type=R/B", "Size=LARGE")),
+                    ("LEO + Rocket body", "Decayed", find_rule("Orbit=LEO, Type=R/B", "Status=DECAYED")),
+                    ("GEO + Rocket body", "In orbit", find_rule("Orbit=GEO, Type=R/B", "Status=IN_ORBIT"))])
+    with col2, st.container(border=True):
+        card_head("4 · The most crowded shells", "DBSCAN clustering · six biggest clusters of in-orbit LEO objects")
         top6 = summary.nlargest(6, "objects").copy()
         top6["Label"] = [NAMED_CLUSTER.get(c, f"{a:,.0f} km · {i:.0f}°")
                          for c, a, i in zip(top6["CLUSTER"], top6["altitude_km"], top6["inclination"])]
@@ -785,17 +812,14 @@ if page == "Recommendations":
         fig.update_yaxes(categoryorder="total ascending")
         fig.update_xaxes(range=[0, top6["objects"].max() * 1.18])
         show(fig, 300)
-    with col2, st.container(border=True):
-        card_head("5 · Starlink takes over new launches", "Payloads launched per year since 2015")
-        recent = sat[(sat["OBJECT_TYPE"] == "PAY") & (sat["LAUNCH_YEAR"] >= 2015)]
-        per = (recent.assign(Who=np.where(recent["OBJECT_NAME"].str.startswith("STARLINK"), "Starlink", "All other payloads"))
-               .groupby(["LAUNCH_YEAR", "Who"]).size().reset_index(name="Payloads"))
-        fig = px.bar(per, x="LAUNCH_YEAR", y="Payloads", color="Who", labels={"LAUNCH_YEAR": "", "Who": ""},
-                     color_discrete_map={"Starlink": INDIGO, "All other payloads": "#9AA6BF"},
-                     category_orders={"Who": ["Starlink", "All other payloads"]})
-        fig.update_traces(marker_line_width=0)
-        fig.update_xaxes(dtick=1)
-        show(fig, 300)
+
+    with st.container(border=True):
+        card_head("5 · Rules for the 2020s era", "Era-split association rules · what a 2020s object usually is")
+        rule_chart([("2020s", "Large", find_rule("Decade=2020s", "Size=LARGE")),
+                    ("2020s", "Payload", find_rule("Decade=2020s", "Type=PAY")),
+                    ("2020s", "In orbit", find_rule("Decade=2020s", "Status=IN_ORBIT")),
+                    ("2020s", "US", find_rule("Decade=2020s", "Owner=US"))], height=260)
+        note(f"Most of these are Starlink: <b>{starlink:.0%}</b> of payloads launched in the 2020s.")
 
 # ===========================================================================
 # 6. CART RECOMMENDER (market basket on association rules)
