@@ -86,6 +86,11 @@ html, body, [class*="css"], .stMarkdown, input, button, label {{font-family: 'In
 [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .card-head),
 .st-key-slicers {{background: #FFFFFF; border: 1px solid #D5DDEE !important;
   border-radius: 14px !important; box-shadow: 0 6px 20px rgba(20,33,61,.08); overflow: hidden;}}
+/* Cards side by side in one row get the same height */
+[data-testid="stHorizontalBlock"] {{align-items: stretch;}}
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"] {{height: 100%;}}
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] {{flex: 1 1 auto;}}
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"] {{height: 100%;}}
 .card-head {{background: linear-gradient(90deg, {NAVY} 0%, #1E3A8A 100%); margin: -1rem -1rem 6px -1rem;
   padding: 11px 16px 10px 16px;}}
 .card-title {{font-size: 14.5px; font-weight: 600; color: #FFFFFF; margin: 0;}}
@@ -134,7 +139,7 @@ div[data-testid="stRadio"] label[data-testid="stRadioOption"][data-selected="tru
 /* HTML tables */
 .tbl-wrap {{max-height: 430px; overflow-y: auto; border-radius: 10px; border: 1px solid {LINE};}}
 table.nice {{width: 100%; border-collapse: collapse; font-size: 13px;}}
-table.nice th {{position: sticky; top: 0; background: linear-gradient(90deg, {NAVY}, #1E3A8A); color: #E0E8FF;
+table.nice th {{position: sticky; top: 0; background: #1B2E66; color: #E0E8FF;
   font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; text-align: left;
   padding: 9px 10px; z-index: 1;}}
 table.nice td {{padding: 8px 10px; border-bottom: 1px solid {LINE}; color: {INK}; vertical-align: middle;}}
@@ -257,6 +262,23 @@ def cluster_label(c):
     return "Noise" if c == -1 else NAMED_CLUSTER.get(c, "Other clusters")
 
 
+@st.cache_data
+def shell_names(col):
+    """Give our shell names to the clusters of any method (DBSCAN, OPTICS, HDBSCAN, K-Means): a cluster gets a name
+    when its median altitude and tilt sit on that shell; the biggest matching cluster wins."""
+    if col == "CLUSTER":
+        return dict(NAMED_CLUSTER)
+    g = (leo[leo[col] != -1].groupby(col).agg(n=("OBJECT_NAME", "size"), alt=("MEAN_ALTITUDE", "median"),
+                                              inc=("INCLINATION", "median")).sort_values("n", ascending=False))
+    out = {}
+    for c, r in g.iterrows():
+        for a, i, name in SHELL_NAMES:
+            if abs(r.alt - a) <= 40 and abs(r.inc - i) <= 2.5 and name not in out.values():
+                out[c] = name
+                break
+    return out
+
+
 # Basket items (association rules + cart recommender) in short words
 CHIP_NAMES = {"Owner=US": "US", "Owner=CIS": "Russia/USSR", "Owner=PRC": "China", "Owner=OTHER": "Other owner",
               "Type=PAY": "Payload", "Type=DEB": "Debris", "Type=R/B": "Rocket body", "Type=UNK": "Unknown type",
@@ -340,7 +362,7 @@ if page == "Catalogue":
         ("Median perigee", f"{sel['PERIGEE'].median():,.0f} km", "lowest point of the orbit", SKY),
         ("DBSCAN shells", f"{n_clusters}" if len(leo_sel) else "–",
          f"{len(leo_sel):,} in-orbit LEO objects" if len(leo_sel) else "select LEO + in orbit", VIOLET),
-        ("Association rules", f"{len(rules)}", "support 5% · confidence 80%", YELLOW),
+        ("Association rules", f"{len(rules)}", "non-redundant (of 284 strong rules)", YELLOW),
     ]
     st.markdown("<div class='kpis'>" + "".join(
         f"<div class='kpi' style='--c:{c}'><div class='lbl'>{l}</div><div class='val'>{v}</div><div class='sub'>{s}</div></div>"
@@ -354,8 +376,9 @@ if page == "Catalogue":
         fig.update_traces(marker_line_width=0)
         fig.update_layout(bargap=0.12)
         # Mark the events behind the biggest spikes (only if they are in the selection)
-        events = [(1999, "Fengyun-1C<br>(destroyed 2007)"), (1993, "Cosmos 2251<br>(collision 2009)"),
-                  (1982, "Cosmos 1408<br>(destroyed 2021)"), (2019, "Starlink begins")]
+        events = [(1999, "Fengyun-1C<br>launched 1999, destroyed 2007"),
+                  (1993, "Cosmos 2251<br>launched 1993, collision 2009"),
+                  (1982, "Cosmos 1408<br>launched 1982, destroyed 2021"), (2019, "Starlink begins")]
         totals = per_year.groupby("LAUNCH_YEAR")["Objects"].sum()
         for year, label in events:
             if year in totals.index and totals[year] >= 0.25 * totals.max():
@@ -364,6 +387,7 @@ if page == "Catalogue":
                                    arrowcolor=GREY, bgcolor="rgba(255,255,255,.9)")
         fig.update_layout(margin=dict(t=56))
         show(fig, 330)
+        note("Debris is counted in the year its parent object was launched, so each spike sits on that launch year.")
 
     col1, col2 = st.columns([1.2, 1])
     with col1, st.container(border=True):
@@ -381,7 +405,7 @@ if page == "Catalogue":
         fig.update_xaxes(range=[0, tot.max() * 1.18], title="Objects")
         show(fig, 290)
     with col2, st.container(border=True):
-        card_head("Decay rate by orbit regime", "% of objects that have already fallen back to Earth")
+        card_head("Decay rate by orbit regime", "% fallen back to Earth · air drag pulls low orbits down")
         reg = (sel.groupby("REGIME")["IS_DECAYED"].mean() * 100).reindex(list(REGIME_NAMES.values())).dropna()
         fig = go.Figure(go.Bar(x=reg.values, y=reg.index, orientation="h",
                                marker_color=[ORANGE if v > 50 else BLUE for v in reg.values],
@@ -389,7 +413,6 @@ if page == "Catalogue":
                                textfont=dict(color=INK)))
         fig.update_layout(xaxis_title="% decayed", yaxis=dict(autorange="reversed"), xaxis_range=[0, 105])
         show(fig, 290)
-        note("Air drag pulls low orbits down; high orbits stay up for centuries.")
 
 # ===========================================================================
 # 2. ASSOCIATION RULES
@@ -468,10 +491,9 @@ if page == "Association rules":
         show(fig, 340)
 
     with st.container(border=True):
-        h1, h2 = st.columns([6, 1])
-        with h1:
-            card_head("Rule table", f"{len(matching)} rules · read each row as IF … THEN …")
-        sort_by = h2.selectbox("Sort by", ["Lift", "Confidence", "Support"], label_visibility="collapsed")
+        card_head("Rule table", f"{len(matching)} rules · read each row as IF … THEN …")
+        sort_by = st.segmented_control("Sort by", ["Lift", "Confidence", "Support"], default="Lift",
+                                       key="sort_rules") or "Lift"
         t = matching.sort_values(sort_by.lower(), ascending=False)
         rows = "".join(
             f"<tr><td class='n' style='color:{GREY}'>{i}</td><td>{chips(r.antecedents)}</td><td class='arrow'>→</td>"
@@ -507,44 +529,43 @@ if page == "Orbital shells":
                                    marker=dict(size=3, color=NOISE), text=noise["OBJECT_NAME"],
                                    hovertemplate="%{text}<br>%{x:.0f} km, %{y:.1f}°<extra>noise</extra>"))
         grp = leo_sel[lab != -1]
-        if method == "DBSCAN":
-            # Named shells get their own colour and legend entry; the rest are "Other clusters"
-            shell = grp["CLUSTER"].map(cluster_label)
-            for name in [k for k in SHELL_COLORS if k != "Noise"][::-1]:
-                part = grp[shell == name]
-                if len(part):
-                    fig.add_trace(go.Scattergl(
-                        x=part["MEAN_ALTITUDE"], y=part["INCLINATION"], mode="markers", name=name,
-                        marker=dict(size=4.5 if name != "Other clusters" else 3.5, color=SHELL_COLORS[name],
-                                    opacity=0.9 if name != "Other clusters" else 0.6),
-                        text=part["OBJECT_NAME"],
-                        hovertemplate="%{text}<br>%{x:.0f} km, %{y:.1f}°<extra>" + name + "</extra>"))
-            fig.update_layout(legend=dict(traceorder="reversed", itemsizing="constant", font_size=11))
-            # Label every named shell on the chart: name, size and what it is made of
-            offsets = {"Sun-synchronous band": (0, -26), "Starlink 53°": (-30, -24), "Starlink 43°": (10, 30),
-                       "Starlink 70°": (-20, -24), "OneWeb": (0, -26), "Kuiper": (60, 22),
-                       "Soviet debris cloud": (70, -18)}
-            for c_id, name in NAMED_CLUSTER.items():
-                part = grp[grp["CLUSTER"] == c_id]
-                if len(part) < 20 or name not in offsets:
-                    continue
-                pay = (part["OBJECT_TYPE"] == "PAY").mean()
-                kind = "satellites" if pay >= 0.9 else ("debris" if pay <= 0.35 else "mixed")
-                ax, ay = offsets[name]
-                fig.add_annotation(x=part["MEAN_ALTITUDE"].median(), y=part["INCLINATION"].median(),
-                                   text=f"<b>{name}</b> · {len(part):,} · {kind}", showarrow=True, arrowhead=0,
-                                   ax=ax, ay=ay, arrowcolor=SHELL_COLORS[name], font=dict(size=10.5, color=INK),
-                                   bgcolor="rgba(255,255,255,.92)", bordercolor=SHELL_COLORS[name], borderpad=3)
-        else:
-            ids = sorted(leo[col][leo[col] != -1].unique())
-            shade = {c: CLUSTER_SHADES[i % len(CLUSTER_SHADES)] for i, c in enumerate(ids)}
-            fig.add_trace(go.Scattergl(x=grp["MEAN_ALTITUDE"], y=grp["INCLINATION"], mode="markers", name="In a cluster",
-                                       marker=dict(size=4, color=grp[col].map(shade), opacity=0.85),
-                                       text=grp["OBJECT_NAME"] + " · cluster " + grp[col].astype(str),
-                                       hovertemplate="%{text}<br>%{x:.0f} km, %{y:.1f}°<extra></extra>"))
-            fig.update_layout(showlegend=False)
+        names_ = shell_names(col)
+        shell = grp[col].map(lambda c: names_.get(c, "Other clusters"))
+        # Unnamed clusters: soft alternating shades, so neighbouring clusters can still be told apart
+        other = grp[shell == "Other clusters"]
+        soft = ["#9AA6BF", "#B8A9D9", "#9FC4BB", "#D2B49F", "#A9BFE0"]
+        ids = sorted(leo[col][leo[col] != -1].unique())
+        shade = {c: soft[k % len(soft)] for k, c in enumerate(ids)}
+        fig.add_trace(go.Scattergl(x=other["MEAN_ALTITUDE"], y=other["INCLINATION"], mode="markers",
+                                   name="Other clusters", marker=dict(size=3.5, color=other[col].map(shade), opacity=0.8),
+                                   text=other["OBJECT_NAME"] + " · cluster " + other[col].astype(str),
+                                   hovertemplate="%{text}<br>%{x:.0f} km, %{y:.1f}°<extra></extra>"))
+        for name in [k for k in SHELL_COLORS if k not in ("Noise", "Other clusters")][::-1]:
+            part = grp[shell == name]
+            if len(part):
+                fig.add_trace(go.Scattergl(
+                    x=part["MEAN_ALTITUDE"], y=part["INCLINATION"], mode="markers", name=name,
+                    marker=dict(size=4.5, color=SHELL_COLORS[name], opacity=0.9), text=part["OBJECT_NAME"],
+                    hovertemplate="%{text}<br>%{x:.0f} km, %{y:.1f}°<extra>" + name + "</extra>"))
+        fig.update_layout(legend=dict(traceorder="reversed", itemsizing="constant", font_size=11))
+        # Label every named shell on the chart: name, size and what it is made of
+        offsets = {"Sun-synchronous band": (0, -26), "Starlink 53°": (-30, -24), "Starlink 43°": (10, 30),
+                   "Starlink 70°": (-20, -24), "OneWeb": (0, -26), "Kuiper": (60, 22),
+                   "Soviet debris cloud": (70, -18)}
+        for c_id, name in names_.items():
+            part = grp[grp[col] == c_id]
+            if len(part) < 20:
+                continue
+            pay = (part["OBJECT_TYPE"] == "PAY").mean()
+            kind = "satellites" if pay >= 0.9 else ("debris" if pay <= 0.35 else "mixed")
+            ax, ay = offsets[name]
+            fig.add_annotation(x=part["MEAN_ALTITUDE"].median(), y=part["INCLINATION"].median(),
+                               text=f"<b>{name}</b> · {len(part):,} · {kind}", showarrow=True, arrowhead=0,
+                               ax=ax, ay=ay, arrowcolor=SHELL_COLORS[name], font=dict(size=10.5, color=INK),
+                               bgcolor="rgba(255,255,255,.92)", bordercolor=SHELL_COLORS[name], borderpad=3)
         fig.update_layout(xaxis_title="Mean altitude (km)", yaxis_title="Inclination (°)",
-                          title=dict(text=f"{method}: {n_c} clusters · {(lab == -1).mean():.0%} noise",
+                          title=dict(text=f"{method}: {n_c} clusters · {(lab == -1).mean():.0%} noise · "
+                                          f"{len(names_)} of 7 named shells found",
                                      font=dict(size=12, color=GREY), x=0, y=0.995))
         fig.update_xaxes(range=[250, 1600])
         fig.update_yaxes(range=[-2, 112])
@@ -588,8 +609,9 @@ if page == "Orbital shells":
         fig.update_xaxes(ticksuffix="%", range=[0, 100])
         fig.update_yaxes(range=[0, 0.4])
         show(fig, 380)
-        note("The elbow suggests eps 0.10–0.15, but that merges nearby Starlink shells, so we use the "
-             "tighter <b>eps 0.05</b> (13.9% noise).")
+        note("How to read it: the flat part = objects with close neighbours; where the line shoots up (the "
+             "<b>elbow</b>, 0.10–0.15) the gaps get big. We picked a smaller value, <b>eps 0.05</b>, so that "
+             "Starlink shells lying close together stay as separate clusters.")
     with col2, st.container(border=True):
         card_head("OPTICS reachability plot", "Objects in OPTICS order · each valley is a cluster · colour = DBSCAN shell")
         r = reach.assign(Shell=reach["DBSCAN"].map(cluster_label))
@@ -688,7 +710,8 @@ if page == "t-SNE & UMAP":
 # ===========================================================================
 if page == "Recommendations":
     up = sat[sat["IS_DECAYED"] == 0]
-    names = {"FR": "France", "PRC": "China", "CIS": "Russia/USSR", "US": "US", "JPN": "Japan", "UK": "UK"}
+    # Five major owners (the UK is left out: it has no debris in orbit, so its bar would be 0)
+    names = {"FR": "France", "PRC": "China", "CIS": "Russia/USSR", "US": "US", "JPN": "Japan"}
     own = (up[up["OWNER"].isin(list(names))].groupby("OWNER")["OBJECT_TYPE"].value_counts().unstack(fill_value=0))
     own["ratio"] = own["DEB"] / own["PAY"]
     own = own.sort_values("ratio", ascending=False)
@@ -699,48 +722,80 @@ if page == "Recommendations":
     rb = up[up["OBJECT_TYPE"] == "R/B"]
     p20 = sat[(sat["LAUNCH_DECADE"] == "2020s") & (sat["OBJECT_TYPE"] == "PAY")]
     starlink = p20["OBJECT_NAME"].str.startswith("STARLINK").mean()
-    sso, sl53 = summary.iloc[0], summary.iloc[1]
+    sso = summary.iloc[0]
 
-    recs = [  # (big number, action, one short fact, method it comes from, colour)
-        (f"{own['ratio'].iloc[0]:.1f}×", "Make owners clean up their debris",
-         f"debris pieces per working satellite ({names[own.index[0]]}); US: {own.loc['US', 'ratio']:.2f}",
-         "Catalogue counts", ORANGE),
-        (f"{band.iloc[3]:.0f}%", "Put new satellites below 600 km",
-         f"of objects at 800–1,000 km date from before 1990; below 500 km only {band.iloc[0]:.0f}%",
-         "Orbit height analysis", BLUE),
-        (f"{(rb['PERIGEE'] > 600).mean():.0%}", "Deorbit used rocket bodies",
-         f"of {len(rb):,} rocket bodies in orbit sit above 600 km, where they stay for decades",
-         "Association rules", AQUA),
+    def rule_conf(ante, cons):
+        """Confidence of one mined rule (antecedent items in any order)."""
+        a_ = set(ante.split(", "))
+        r_ = rules[(rules["antecedents"].map(lambda x: set(x.split(", ")) == a_)) & (rules["consequents"] == cons)]
+        return r_["confidence"].iloc[0] if len(r_) else None
+
+    rb_conf = rule_conf("Orbit=LEO, Type=R/B", "Status=DECAYED")
+    # Method badges are the same as on the Recommendations slide
+    recs = [  # (big number, action, one short fact, method it comes from)
+        (f"{own['ratio'].iloc[0]:.1f} vs {own.loc['US', 'ratio']:.2f}", "Make owners responsible for their debris",
+         f"debris pieces per working satellite: {names[own.index[0]]} vs US", "Association rules"),
+        (f"{band.iloc[0]:.0f}% vs {band.iloc[3]:.0f}%", "Put new satellites below about 600 km",
+         "objects from before 1990: below 500 km vs 800–1,000 km", "Feature importance"),
+        (f"{len(rb):,}", "Require rocket bodies to be deorbited",
+         f"rocket bodies still in orbit. Rule: LEO + rocket body → decayed ({rb_conf:.0%}), so only low ones fall "
+         f"by themselves; {(rb['PERIGEE'] > 600).mean():.0%} of those left sit above 600 km", "Association rules"),
         (f"{int(sso['objects']):,}", "Watch the crowded shells first",
-         f"objects in the {sso['inclination']:.0f}° band; {int(sl53['objects']):,} in Starlink "
-         f"{sl53['inclination']:.0f}°", "DBSCAN", VIOLET),
-        (f"{starlink:.0%}", "Set rules for mega-constellations", "of payloads launched in the 2020s are Starlink",
-         "Association rules (by decade)", YELLOW),
+         f"objects in the {sso['inclination']:.0f}° band, the biggest DBSCAN cluster", "DBSCAN clustering"),
+        (f"{starlink:.0%}", "Separate rules for mega-constellations", "of payloads launched in the 2020s are Starlink",
+         "Era-split association rules"),
     ]
     st.markdown("<div class='recs'>" + "".join(
-        f"<div class='rec' style='--c:{c}'><div class='ttl'>{i}. {t}</div><div class='val'>{v}</div>"
+        f"<div class='rec'><div class='ttl'>{i}. {t}</div><div class='val'>{v}</div>"
         f"<div class='sub'>{fact}</div><div class='ev'>{ev}</div></div>"
-        for i, (v, t, fact, ev, c) in enumerate(recs, 1)) + "</div>", unsafe_allow_html=True)
+        for i, (v, t, fact, ev) in enumerate(recs, 1)) + "</div>", unsafe_allow_html=True)
 
     col1, col2 = st.columns(2)
     with col1, st.container(border=True):
-        card_head("Debris in orbit per working satellite", "Owners with the most objects in orbit")
+        card_head("1 · Debris in orbit per working satellite", "Five major space owners")
         fig = go.Figure(go.Bar(x=[names[o] for o in own.index], y=own["ratio"], text=own["ratio"].map("{:.2f}".format),
                                textposition="outside", cliponaxis=False, textfont=dict(color=INK),
                                marker_color=[ORANGE if r > 1 else BLUE for r in own["ratio"]]))
         fig.add_hline(y=1, line_dash="dot", line_color=GREY, annotation_text="1 debris piece per satellite",
                       annotation_position="top right", annotation_font=dict(size=11, color=GREY))
         fig.update_layout(yaxis_title="Debris pieces per payload", yaxis_range=[0, own["ratio"].max() * 1.2])
-        show(fig, 320)
+        show(fig, 300)
     with col2, st.container(border=True):
-        card_head("Old objects stay up longer", "% of in-orbit LEO objects launched before 1990, by perigee")
+        card_head("2 · Old objects stay up longer", "% of in-orbit LEO objects launched before 1990, by perigee")
         fig = go.Figure(go.Bar(x=band.index.astype(str), y=band.values, text=[f"{v:.0f}%" for v in band.values],
                                textposition="outside", cliponaxis=False, textfont=dict(color=INK),
                                marker_color=[BLUE if v < 20 else ORANGE for v in band.values]))
         fig.update_layout(yaxis_title="% launched before 1990", xaxis_title="Perigee (lowest point of the orbit)",
                           yaxis_range=[0, band.max() * 1.2])
-        show(fig, 320)
-        note("Below 600 km air drag clears old objects within years; higher up they stay for decades.")
+        show(fig, 300)
+
+    col1, col2 = st.columns(2)
+    with col1, st.container(border=True):
+        card_head("4 · The most crowded shells", "Six biggest DBSCAN clusters of in-orbit LEO objects")
+        top6 = summary.nlargest(6, "objects").copy()
+        top6["Label"] = [NAMED_CLUSTER.get(c, f"{a:,.0f} km · {i:.0f}°")
+                         for c, a, i in zip(top6["CLUSTER"], top6["altitude_km"], top6["inclination"])]
+        top6["Kind"] = np.select([top6["payload_share"] >= 0.9, top6["payload_share"] <= 0.35],
+                                 ["Constellation", "Debris cloud"], "Mixed")
+        fig = px.bar(top6, x="objects", y="Label", color="Kind", orientation="h", text="objects",
+                     color_discrete_map={"Constellation": BLUE, "Debris cloud": ORANGE, "Mixed": "#9AA6BF"},
+                     labels={"objects": "Objects", "Label": ""})
+        fig.update_traces(texttemplate="%{x:,}", textposition="outside", cliponaxis=False,
+                          textfont=dict(size=11, color=INK), marker_line_width=0)
+        fig.update_yaxes(categoryorder="total ascending")
+        fig.update_xaxes(range=[0, top6["objects"].max() * 1.18])
+        show(fig, 300)
+    with col2, st.container(border=True):
+        card_head("5 · Starlink takes over new launches", "Payloads launched per year since 2015")
+        recent = sat[(sat["OBJECT_TYPE"] == "PAY") & (sat["LAUNCH_YEAR"] >= 2015)]
+        per = (recent.assign(Who=np.where(recent["OBJECT_NAME"].str.startswith("STARLINK"), "Starlink", "All other payloads"))
+               .groupby(["LAUNCH_YEAR", "Who"]).size().reset_index(name="Payloads"))
+        fig = px.bar(per, x="LAUNCH_YEAR", y="Payloads", color="Who", labels={"LAUNCH_YEAR": "", "Who": ""},
+                     color_discrete_map={"Starlink": INDIGO, "All other payloads": "#9AA6BF"},
+                     category_orders={"Who": ["Starlink", "All other payloads"]})
+        fig.update_traces(marker_line_width=0)
+        fig.update_xaxes(dtick=1)
+        show(fig, 300)
 
 # ===========================================================================
 # 6. CART RECOMMENDER (market basket on association rules)
