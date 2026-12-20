@@ -609,7 +609,7 @@ if page == "Orbital shells":
         fig.update_xaxes(ticksuffix="%", range=[0, 100])
         fig.update_yaxes(range=[0, 0.4])
         show(fig, 380)
-        note("How to read it: the flat part = objects with close neighbours; where the line shoots up (the "
+        note("The flat part = objects with close neighbours; where the line shoots up (the "
              "<b>elbow</b>, 0.10–0.15) the gaps get big. We picked a smaller value, <b>eps 0.05</b>, so that "
              "Starlink shells lying close together stay as separate clusters.")
     with col2, st.container(border=True):
@@ -872,8 +872,8 @@ if page == "Cart recommender":
         st.session_state.setdefault("cart_" + g, "Any")
 
     with st.container(border=True):
-        card_head("Fill the cart", "Like “bread → butter” in a shop: pick a few properties of a space object, "
-                  f"and {len(rec_rules):,} association rules suggest what usually comes with them")
+        card_head("Fill the cart", "Before a launch, enter the planned object's properties: the rules show what "
+                  "similar past objects became (e.g. debris), so high-debris profiles can be avoided")
         ex = st.columns(len(EXAMPLE_CARTS) + 1)
         for col_, (name, values) in zip(ex, EXAMPLE_CARTS.items()):
             col_.button(name, on_click=set_cart, args=(values,), width="stretch")
