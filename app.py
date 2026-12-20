@@ -11,7 +11,6 @@ import plotly.express as px
 import plotly.graph_objects as go
 import plotly.io as pio
 import streamlit as st
-from plotly.subplots import make_subplots
 
 st.set_page_config(page_title="OrbitScope · SATCAT Orbit Mining", page_icon="🛰️", layout="wide",
                    initial_sidebar_state="collapsed")
@@ -52,10 +51,10 @@ CSS = f"""
 html, body, [class*="css"], .stMarkdown, input, button, label {{font-family: 'Inter', 'Segoe UI', sans-serif !important;}}
 .stApp {{
   background:
-    radial-gradient(ellipse 55% 45% at 100% 0%, rgba(37,125,224,.16), transparent 70%),
-    radial-gradient(ellipse 50% 45% at 0% 100%, rgba(106,76,226,.14), transparent 70%),
-    radial-gradient(ellipse 40% 35% at 60% 60%, rgba(244,114,48,.06), transparent 70%),
-    linear-gradient(160deg, #EEF3FF 0%, #F4F1FF 55%, #FBF4F0 100%);
+    radial-gradient(ellipse 60% 50% at 100% 0%, rgba(37,125,224,.30), transparent 70%),
+    radial-gradient(ellipse 55% 50% at 0% 100%, rgba(106,76,226,.26), transparent 70%),
+    radial-gradient(ellipse 45% 40% at 15% 25%, rgba(132,185,243,.22), transparent 70%),
+    linear-gradient(160deg, #DCE7FB 0%, #E6E1FA 55%, #EDE6F7 100%);
   background-attachment: fixed;
 }}
 [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="stHeader"] {{display: none;}}
@@ -83,17 +82,22 @@ html, body, [class*="css"], .stMarkdown, input, button, label {{font-family: 'In
 .hero .src {{font-size: 12px; color: #C7D7FE; text-align: right; line-height: 1.6; position: relative; z-index: 1;}}
 
 /* Cards (bordered containers) */
-[data-testid="stVerticalBlockBorderWrapper"] {{background: rgba(255,255,255,.92); border: 1px solid {LINE} !important;
-  border-radius: 14px !important; box-shadow: 0 4px 18px rgba(20,33,61,.06);}}
-.card-title {{font-size: 14.5px; font-weight: 600; color: {INK}; margin: 0;}}
-.card-sub {{font-size: 12px; color: {GREY}; margin: 0 0 4px 0;}}
+[data-testid="stVerticalBlockBorderWrapper"],
+[data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .card-head),
+.st-key-slicers {{background: #FFFFFF; border: 1px solid #D5DDEE !important;
+  border-radius: 14px !important; box-shadow: 0 6px 20px rgba(20,33,61,.08); overflow: hidden;}}
+.card-head {{background: linear-gradient(90deg, {NAVY} 0%, #1E3A8A 100%); margin: -1rem -1rem 6px -1rem;
+  padding: 11px 16px 10px 16px;}}
+.card-title {{font-size: 14.5px; font-weight: 600; color: #FFFFFF; margin: 0;}}
+.card-sub {{font-size: 12px; color: #BFD0F5; margin: 2px 0 0 0;}}
+.page-label {{font-size: 15px; font-weight: 700; color: {INK}; margin: 2px 0 8px 0;}}
 .note {{font-size: 12.5px; color: {GREY}; margin: 4px 0 0 0;}}
 .note b {{color: {INK}; font-weight: 600;}}
 
 /* KPI tiles */
 .kpis {{display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin: 4px 0 14px 0;}}
-.kpi {{background: linear-gradient(180deg, color-mix(in srgb, var(--c) 9%, white) 0%, white 70%);
-  border: 1px solid {LINE}; border-radius: 14px; padding: 12px 16px; border-top: 4px solid var(--c);
+.kpi {{background: linear-gradient(180deg, #EEF2FF 0%, #FFFFFF 70%);
+  border: 1px solid {LINE}; border-radius: 14px; padding: 12px 16px; border-top: 4px solid {INDIGO};
   box-shadow: 0 4px 14px rgba(20,33,61,.05);}}
 .kpi .lbl {{font-size: 11.5px; color: {GREY}; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;}}
 .kpi .val {{font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; color: {INK}; line-height: 1.35;}}
@@ -114,7 +118,7 @@ div[data-testid="stRadio"] label[data-testid="stRadioOption"][data-selected="tru
 
 /* Rule cards (association rules) */
 .rules {{display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 2px 0 14px 0;}}
-.rule {{background: white; border: 1px solid {LINE}; border-radius: 14px; padding: 12px 14px;
+.rule {{background: white; border: 1px solid #D5DDEE; border-radius: 14px; padding: 12px 14px;
   border-top: 4px solid {INDIGO}; box-shadow: 0 4px 14px rgba(20,33,61,.05);}}
 .rule .num {{font-size: 11px; color: {INDIGO}; font-weight: 700; letter-spacing: .08em;}}
 .rule .lab {{font-size: 10.5px; color: {GREY}; font-weight: 600; letter-spacing: .1em; margin: 8px 0 3px 0;}}
@@ -145,8 +149,8 @@ table.nice td.arrow {{color: {GREY}; text-align: center; width: 18px;}}
 
 /* Recommendation cards */
 .recs {{display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 2px 0 14px 0;}}
-.rec {{background: linear-gradient(180deg, color-mix(in srgb, var(--c) 9%, white) 0%, white 65%);
-  border: 1px solid {LINE}; border-radius: 14px; padding: 14px 16px; border-top: 4px solid var(--c);
+.rec {{background: linear-gradient(180deg, #EEF2FF 0%, #FFFFFF 65%);
+  border: 1px solid {LINE}; border-radius: 14px; padding: 14px 16px; border-top: 4px solid {INDIGO};
   box-shadow: 0 4px 14px rgba(20,33,61,.05);}}
 .rec .ttl {{font-size: 14px; font-weight: 600; color: {INK}; line-height: 1.3; min-height: 36px;}}
 .rec .val {{font-size: 28px; font-weight: 700; color: {INK}; margin: 6px 0 0 0; font-variant-numeric: tabular-nums;}}
@@ -173,7 +177,9 @@ st.markdown(f"<{TAG}>{CSS}</{TAG}>", unsafe_allow_html=True)
 
 
 def card_head(title, sub=""):
-    st.markdown(f"<p class='card-title'>{title}</p><p class='card-sub'>{sub}</p>", unsafe_allow_html=True)
+    """Dark blue title bar at the top of a white chart card."""
+    st.markdown(f"<div class='card-head'><p class='card-title'>{title}</p><p class='card-sub'>{sub}</p></div>",
+                unsafe_allow_html=True)
 
 
 def note(html):
@@ -230,7 +236,6 @@ sat, leo, tsne, umap_pts = load_all()
 rules = load("association_rules.csv")
 speed = load("apriori_vs_fpgrowth.csv")
 summary = load("dbscan_cluster_summary.csv")
-grid = load("eps_grid_search.csv")
 cluster_cmp = load("clustering_comparison.csv")
 reach = load("optics_reachability.csv")
 rec_rules = load("recommender_rules.csv")
@@ -286,7 +291,7 @@ y_min, y_max = int(sat["LAUNCH_YEAR"].min()), int(sat["LAUNCH_YEAR"].max())
 if page in ("Cart recommender", "Recommendations"):
     years, owners, types, regimes, status = (y_min, y_max), [], [], [], "All"
 else:
-    with st.container(border=True):
+    with st.container(border=True, key="slicers"):
         c1, c2, c3, c4, c5 = st.columns([1.5, 1.2, 1.2, 1.2, 0.9])
         years = c1.slider("Launch year", y_min, y_max, (y_min, y_max))
         owners = c2.multiselect("Owner", OWNER_LIST, placeholder="All owners")
@@ -412,7 +417,7 @@ if page == "Association rules":
         return picked
 
     patterns = distinct_patterns(matching)
-    st.markdown(f"<p class='card-title' style='margin:2px 0 8px 0'>Top {len(patterns)} distinct rules "
+    st.markdown(f"<p class='page-label'>Top {len(patterns)} distinct rules "
                 f"<span style='color:{GREY};font-weight:400'>· {len(matching)} of {len(rules)} rules match the "
                 f"slicers</span></p>", unsafe_allow_html=True)
     if not patterns:
@@ -489,14 +494,13 @@ if page == "Orbital shells":
 
     col1, col2 = st.columns([1.75, 1])
     with col1, st.container(border=True):
-        top_row = st.columns([3, 1.1])
-        method = top_row[1].selectbox("Method", ["DBSCAN", "OPTICS", "HDBSCAN", "K-Means"], label_visibility="collapsed")
+        card_head("Orbital shells: altitude vs inclination",
+                  "Each horizontal streak is one shell of satellites at the same height and tilt")
+        method = st.segmented_control("Clustering method", ["DBSCAN", "OPTICS", "HDBSCAN", "K-Means"],
+                                      default="DBSCAN", key="method") or "DBSCAN"
         col = {"DBSCAN": "CLUSTER", "OPTICS": "OPTICS_CLUSTER", "HDBSCAN": "HDBSCAN", "K-Means": "KMEANS"}[method]
         lab = leo_sel[col]
         n_c = lab[lab != -1].nunique()
-        with top_row[0]:
-            card_head("Orbital shells: altitude vs inclination",
-                      f"{method}: {n_c} clusters, {(lab == -1).mean():.0%} noise · each horizontal streak is one shell")
         fig = go.Figure()
         noise = leo_sel[lab == -1]
         fig.add_trace(go.Scattergl(x=noise["MEAN_ALTITUDE"], y=noise["INCLINATION"], mode="markers", name="Noise",
@@ -516,6 +520,21 @@ if page == "Orbital shells":
                         text=part["OBJECT_NAME"],
                         hovertemplate="%{text}<br>%{x:.0f} km, %{y:.1f}°<extra>" + name + "</extra>"))
             fig.update_layout(legend=dict(traceorder="reversed", itemsizing="constant", font_size=11))
+            # Label every named shell on the chart: name, size and what it is made of
+            offsets = {"Sun-synchronous band": (0, -26), "Starlink 53°": (-30, -24), "Starlink 43°": (10, 30),
+                       "Starlink 70°": (-20, -24), "OneWeb": (0, -26), "Kuiper": (60, 22),
+                       "Soviet debris cloud": (70, -18)}
+            for c_id, name in NAMED_CLUSTER.items():
+                part = grp[grp["CLUSTER"] == c_id]
+                if len(part) < 20 or name not in offsets:
+                    continue
+                pay = (part["OBJECT_TYPE"] == "PAY").mean()
+                kind = "satellites" if pay >= 0.9 else ("debris" if pay <= 0.35 else "mixed")
+                ax, ay = offsets[name]
+                fig.add_annotation(x=part["MEAN_ALTITUDE"].median(), y=part["INCLINATION"].median(),
+                                   text=f"<b>{name}</b> · {len(part):,} · {kind}", showarrow=True, arrowhead=0,
+                                   ax=ax, ay=ay, arrowcolor=SHELL_COLORS[name], font=dict(size=10.5, color=INK),
+                                   bgcolor="rgba(255,255,255,.92)", bordercolor=SHELL_COLORS[name], borderpad=3)
         else:
             ids = sorted(leo[col][leo[col] != -1].unique())
             shade = {c: CLUSTER_SHADES[i % len(CLUSTER_SHADES)] for i, c in enumerate(ids)}
@@ -524,10 +543,12 @@ if page == "Orbital shells":
                                        text=grp["OBJECT_NAME"] + " · cluster " + grp[col].astype(str),
                                        hovertemplate="%{text}<br>%{x:.0f} km, %{y:.1f}°<extra></extra>"))
             fig.update_layout(showlegend=False)
-        fig.update_layout(xaxis_title="Mean altitude (km)", yaxis_title="Inclination (°)")
+        fig.update_layout(xaxis_title="Mean altitude (km)", yaxis_title="Inclination (°)",
+                          title=dict(text=f"{method}: {n_c} clusters · {(lab == -1).mean():.0%} noise",
+                                     font=dict(size=12, color=GREY), x=0, y=0.995))
         fig.update_xaxes(range=[250, 1600])
         fig.update_yaxes(range=[-2, 112])
-        show(fig, 430)
+        show(fig, 470)
     with col2, st.container(border=True):
         card_head("Largest DBSCAN shells", "Blue = constellation (90%+ satellites) · orange = debris cloud")
         big = leo_sel[leo_sel["CLUSTER"] != -1].groupby("CLUSTER").agg(
@@ -545,43 +566,30 @@ if page == "Orbital shells":
         fig.update_xaxes(range=[0, big["objects"].max() * 1.2])
         show(fig, 430)
 
-    col1, col2 = st.columns([1, 1])
+    col1, col2 = st.columns([1, 1.35])
     with col1, st.container(border=True):
-        card_head("Choosing eps for DBSCAN", "18 settings tried · a setting only counts if noise stays at or below 10%")
-        g = grid.copy()
-        g["valid"] = g["score"] >= 0
-        best = g[g["valid"]].sort_values("score").iloc[-1]
-        fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.08, row_heights=[0.5, 0.5])
-        for ms, c in zip(sorted(g["min_samples"].unique()), [BLUE, ORANGE, AQUA]):
-            part = g[g["min_samples"] == ms]
-            ok = part[part["valid"]]
-            fig.add_trace(go.Scatter(x=ok["eps"], y=ok["score"], mode="lines+markers", name=f"min_samples {ms}",
-                                     line=dict(color=c, width=2), marker=dict(size=8),
-                                     legendgroup=str(ms), hovertemplate="eps %{x}<br>silhouette %{y:.2f}<extra></extra>"),
-                          row=1, col=1)
-            fig.add_trace(go.Scatter(x=part["eps"], y=part["noise"] * 100, mode="lines+markers", showlegend=False,
-                                     line=dict(color=c, width=2), legendgroup=str(ms),
-                                     marker=dict(size=8, symbol=["circle" if v else "x" for v in part["valid"]]),
-                                     hovertemplate="eps %{x}<br>noise %{y:.1f}%<extra></extra>"), row=2, col=1)
-        fig.add_hrect(y0=10, y1=45, fillcolor="rgba(236,70,71,.07)", line_width=0, row=2, col=1)
-        fig.add_hline(y=10, line_dash="dash", line_color=RED, row=2, col=1, annotation_text="10% noise limit",
-                      annotation_position="top right", annotation_font=dict(size=10.5, color=RED))
-        fig.add_annotation(x=best["eps"], y=best["score"], text=f"best score {best['score']:.2f}", showarrow=True,
-                           arrowhead=0, ax=40, ay=18, font=dict(size=11, color=INK), arrowcolor=INK,
-                           row=1, col=1)
-        for r_ in (1, 2):
-            fig.add_vline(x=0.05, line_dash="dot", line_color=VIOLET, row=r_, col=1)
-        fig.add_trace(go.Scatter(x=[0.05], y=[13.9], mode="markers+text", name="our DBSCAN (eps 0.05, min_samples 50)",
-                                 marker=dict(symbol="star", size=15, color=VIOLET, line=dict(color="white", width=1)),
-                                 text=["our choice"], textposition="middle left", textfont=dict(color=VIOLET, size=11),
-                                 hovertemplate="eps 0.05, min_samples 50<br>noise 13.9%<extra></extra>"), row=2, col=1)
-        fig.update_xaxes(title="eps (neighbourhood radius)", tickvals=sorted(g["eps"].unique()) + [0.05], row=2, col=1)
-        fig.update_yaxes(range=[0.2, 0.6], title="Silhouette (higher = better)", row=1, col=1)
-        fig.update_yaxes(range=[0, 45], ticksuffix="%", title="Noise", row=2, col=1)
-        fig.update_layout(legend=dict(y=-0.22, yanchor="top"), margin=dict(t=10, b=8))
-        show(fig, 430)
-        note(f"Best score is at <b>eps {best['eps']:g}</b>, but larger eps merges nearby Starlink shells. "
-             "We keep <b>eps 0.05</b> to see each shell, accepting 13.9% noise. ✕ = rejected (too much noise).")
+        card_head("Choosing eps: k-distance plot", "Distance from each object to its 50th nearest neighbour, sorted")
+        kd = load("k_distance.csv")
+        fig = go.Figure(go.Scatter(x=kd["pct"], y=kd["k_distance"], mode="lines", line=dict(color=BLUE, width=2.5),
+                                   fill="tozeroy", fillcolor="rgba(37,125,224,.08)", name="k-distance",
+                                   hovertemplate="%{x:.0f}% of objects<br>distance %{y:.3f}<extra></extra>"))
+        fig.add_hrect(y0=0.10, y1=0.15, fillcolor=ORANGE, opacity=0.12, line_width=0)
+        fig.add_annotation(x=3, y=0.125, text="elbow 0.10–0.15", showarrow=False, xanchor="left",
+                           font=dict(size=11, color=ORANGE))
+        fig.add_hline(y=0.05, line_dash="dash", line_color=INDIGO)
+        share_ = float(np.interp(0.05, kd["k_distance"], kd["pct"]))
+        fig.add_annotation(x=share_, y=0.05, text=f"<b>our eps 0.05</b><br>{share_:.0f}% of objects are core points",
+                           showarrow=True, arrowhead=0, ax=-90, ay=-55, arrowcolor=INDIGO,
+                           font=dict(size=11, color=INDIGO), bgcolor="rgba(255,255,255,.9)", align="left")
+        fig.add_trace(go.Scatter(x=[share_], y=[0.05], mode="markers", showlegend=False, hoverinfo="skip",
+                                 marker=dict(size=10, color=INDIGO, line=dict(color="white", width=2))))
+        fig.update_layout(xaxis_title="Objects sorted by distance (%)", yaxis_title="Distance to 50th neighbour",
+                          showlegend=False)
+        fig.update_xaxes(ticksuffix="%", range=[0, 100])
+        fig.update_yaxes(range=[0, 0.4])
+        show(fig, 380)
+        note("The elbow suggests eps 0.10–0.15, but that merges nearby Starlink shells, so we use the "
+             "tighter <b>eps 0.05</b> (13.9% noise).")
     with col2, st.container(border=True):
         card_head("OPTICS reachability plot", "Objects in OPTICS order · each valley is a cluster · colour = DBSCAN shell")
         r = reach.assign(Shell=reach["DBSCAN"].map(cluster_label))
@@ -596,7 +604,7 @@ if page == "Orbital shells":
                       annotation_font=dict(size=11, color=ORANGE))
         fig.update_layout(xaxis_title="Objects in OPTICS order", yaxis_title="Reachability distance",
                           yaxis_range=[0, 0.3], legend=dict(itemsizing="constant", font_size=10))
-        show(fig, 430)
+        show(fig, 420)
 
     with st.container(border=True):
         card_head("Comparing the four clustering methods", "Whole in-orbit LEO set · silhouette ignores noise, so read it with noise %")
@@ -618,27 +626,62 @@ if page == "t-SNE & UMAP":
         st.info("The maps only show in-orbit objects in low Earth orbit. Include LEO and 'In orbit' in the slicers.")
         st.stop()
 
-    def embedding_map(points, x, y):
-        """Scatter of a 2-D map (t-SNE or UMAP) coloured by DBSCAN shell."""
+    def embedding_map(points, x, y, method_name):
+        """Scatter of a 2-D map (t-SNE or UMAP) coloured by DBSCAN shell, with each named shell labelled."""
         t = points.assign(Shell=points["CLUSTER"].map(cluster_label))
         fig = px.scatter(t, x=x, y=y, color="Shell", color_discrete_map={**SHELL_COLORS, "Noise": MUTED},
                          hover_name="OBJECT_NAME", category_orders={"Shell": list(SHELL_COLORS)},
                          hover_data={"MEAN_ALTITUDE": ":.0f", "INCLINATION": ":.1f", "Shell": True, x: False, y: False})
         fig.update_traces(marker=dict(size=4, opacity=0.85))
+        rx = (t[x].min(), t[x].max())
+        ry = (t[y].min(), t[y].max())
+        W, H = 600, 330          # approximate plot size in pixels, used to keep labels from overlapping
+        anchors = []
+        for name in [k for k in SHELL_COLORS if k not in ("Other clusters", "Noise")]:
+            part = t[t["Shell"] == name]
+            if len(part) < 15:
+                continue
+            # Put the label on the densest island of the shell (a shell can be split into a few islands)
+            h, xe, ye = np.histogram2d(part[x], part[y], bins=25, range=[rx, ry])
+            bx, by = np.unravel_index(h.argmax(), h.shape)
+            ax_, ay_ = (xe[bx] + xe[bx + 1]) / 2, (ye[by] + ye[by + 1]) / 2
+            anchors.append((name, ax_, ay_, (ax_ - rx[0]) / (rx[1] - rx[0]) * W, (ry[1] - ay_) / (ry[1] - ry[0]) * H))
+        placed = []
+        candidates = [(0, -40), (0, 40), (-90, -30), (90, -30), (-90, 30), (90, 30), (0, -75), (0, 75),
+                      (-140, 0), (140, 0), (-120, -65), (120, -65), (-120, 65), (120, 65)]
+        for name, ax_, ay_, px_, py_ in anchors:
+            w, h_ = 7 * len(name) + 12, 20
+            best_off, best_hits = candidates[0], None
+            for dx, dy in candidates:
+                cx, cy = px_ + dx, py_ + dy
+                box = (cx - w / 2, cy - h_ / 2, cx + w / 2, cy + h_ / 2)
+                hits = sum(not (box[2] < b[0] or box[0] > b[2] or box[3] < b[1] or box[1] > b[3]) for b in placed)
+                hits += 2 * (box[0] < 0 or box[2] > W or box[1] < 0 or box[3] > H)
+                if best_hits is None or hits < best_hits:
+                    best_off, best_hits = (dx, dy), hits
+                if hits == 0:
+                    break
+            cx, cy = px_ + best_off[0], py_ + best_off[1]
+            placed.append((cx - w / 2, cy - h_ / 2, cx + w / 2, cy + h_ / 2))
+            fig.add_annotation(x=ax_, y=ay_, text=f"<b>{name}</b>", showarrow=True, arrowhead=0,
+                               ax=best_off[0], ay=best_off[1], arrowcolor=SHELL_COLORS[name],
+                               font=dict(size=10.5, color=INK), bgcolor="rgba(255,255,255,.92)",
+                               bordercolor=SHELL_COLORS[name], borderpad=2)
         fig.update_layout(legend=dict(itemsizing="constant", font_size=10),
-                          xaxis=dict(showticklabels=False, showgrid=False, title=""),
-                          yaxis=dict(showticklabels=False, showgrid=False, title=""))
-        show(fig, 440)
+                          xaxis=dict(title=f"{method_name} dimension 1", zeroline=False),
+                          yaxis=dict(title=f"{method_name} dimension 2", zeroline=False))
+        show(fig, 470)
 
     col1, col2 = st.columns(2)
     with col1, st.container(border=True):
         card_head("t-SNE", "6,000 in-orbit LEO objects, 5 orbit features → 2 axes · colour = DBSCAN shell")
-        embedding_map(tsne_sel, "TSNE_1", "TSNE_2")
+        embedding_map(tsne_sel, "TSNE_1", "TSNE_2", "t-SNE")
     with col2, st.container(border=True):
         card_head("UMAP", "Same objects and features · faster, keeps more of the big picture")
-        embedding_map(umap_sel, "UMAP_1", "UMAP_2")
+        embedding_map(umap_sel, "UMAP_1", "UMAP_2", "UMAP")
     note("Each DBSCAN shell forms one island in both maps, so two independent methods confirm the clusters "
-         "(trustworthiness: t-SNE <b>0.994</b>, UMAP <b>0.992</b>).")
+         "(trustworthiness: t-SNE <b>0.994</b>, UMAP <b>0.992</b>). The axes have no unit: only which points sit "
+         "close together matters.")
 
 # ===========================================================================
 # 5. RECOMMENDATIONS
@@ -830,11 +873,11 @@ if page == "Cart recommender":
                             unsafe_allow_html=True)
         if len(matches):
             with col2, st.container(border=True):
-                card_head("Sample of matching objects", f"{len(matches):,} objects "
+                card_head("Sample of matching objects", f"5 of {len(matches):,} objects "
                           f"({len(matches) / len(sat):.1%} of the catalogue)")
                 show_cols = {"OBJECT_NAME": "Object", "LAUNCH_YEAR": "Launched", "OWNER": "Owner",
                              "TYPE": "Type", "PERIGEE": "Perigee (km)"}
-                st.dataframe(matches.sample(min(len(matches), 200), random_state=1)[list(show_cols)]
-                             .rename(columns=show_cols), hide_index=True, width="stretch", height=300,
+                st.dataframe(matches.sample(min(len(matches), 5), random_state=1)[list(show_cols)]
+                             .rename(columns=show_cols), hide_index=True, width="stretch",
                              column_config={"Launched": st.column_config.NumberColumn(format="%d"),
                                             "Perigee (km)": st.column_config.NumberColumn(format="localized")})
