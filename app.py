@@ -872,8 +872,9 @@ if page == "Cart recommender":
         st.session_state.setdefault("cart_" + g, "Any")
 
     with st.container(border=True):
-        card_head("Fill the cart", "Before a launch, enter the planned object's properties: the rules show what "
-                  "similar past objects became (e.g. debris), so high-debris profiles can be avoided")
+        card_head("Fill the cart", "Before a launch, enter the planned object's properties. The rules show what "
+                  "happened to similar objects in the past (e.g., whether they became debris), helping us identify "
+                  "high-debris patterns that should be avoided in future planning.")
         ex = st.columns(len(EXAMPLE_CARTS) + 1)
         for col_, (name, values) in zip(ex, EXAMPLE_CARTS.items()):
             col_.button(name, on_click=set_cart, args=(values,), width="stretch")
