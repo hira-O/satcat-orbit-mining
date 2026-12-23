@@ -587,32 +587,7 @@ if page == "Orbital shells":
         fig.update_xaxes(range=[0, big["objects"].max() * 1.2])
         show(fig, 430)
 
-    col1, col2 = st.columns([1, 1.35])
-    with col1, st.container(border=True):
-        card_head("Choosing eps: k-distance plot", "Distance from each object to its 50th nearest neighbour, sorted")
-        kd = load("k_distance.csv")
-        fig = go.Figure(go.Scatter(x=kd["pct"], y=kd["k_distance"], mode="lines", line=dict(color=BLUE, width=2.5),
-                                   fill="tozeroy", fillcolor="rgba(37,125,224,.08)", name="k-distance",
-                                   hovertemplate="%{x:.0f}% of objects<br>distance %{y:.3f}<extra></extra>"))
-        fig.add_hrect(y0=0.10, y1=0.15, fillcolor=ORANGE, opacity=0.12, line_width=0)
-        fig.add_annotation(x=3, y=0.125, text="elbow 0.10–0.15", showarrow=False, xanchor="left",
-                           font=dict(size=11, color=ORANGE))
-        fig.add_hline(y=0.05, line_dash="dash", line_color=INDIGO)
-        share_ = float(np.interp(0.05, kd["k_distance"], kd["pct"]))
-        fig.add_annotation(x=share_, y=0.05, text=f"<b>our eps 0.05</b><br>{share_:.0f}% of objects are core points",
-                           showarrow=True, arrowhead=0, ax=-90, ay=-55, arrowcolor=INDIGO,
-                           font=dict(size=11, color=INDIGO), bgcolor="rgba(255,255,255,.9)", align="left")
-        fig.add_trace(go.Scatter(x=[share_], y=[0.05], mode="markers", showlegend=False, hoverinfo="skip",
-                                 marker=dict(size=10, color=INDIGO, line=dict(color="white", width=2))))
-        fig.update_layout(xaxis_title="Objects sorted by distance (%)", yaxis_title="Distance to 50th neighbour",
-                          showlegend=False)
-        fig.update_xaxes(ticksuffix="%", range=[0, 100])
-        fig.update_yaxes(range=[0, 0.4])
-        show(fig, 380)
-        note("The flat part = objects with close neighbours; where the line shoots up (the "
-             "<b>elbow</b>, 0.10–0.15) the gaps get big. We picked a smaller value, <b>eps 0.05</b>, so that "
-             "Starlink shells lying close together stay as separate clusters.")
-    with col2, st.container(border=True):
+    with st.container(border=True):
         card_head("OPTICS reachability plot", "Objects in OPTICS order · each valley is a cluster · colour = DBSCAN shell")
         r = reach.assign(Shell=reach["DBSCAN"].map(cluster_label))
         fig = go.Figure()
